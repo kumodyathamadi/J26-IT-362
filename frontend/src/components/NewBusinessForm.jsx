@@ -1005,17 +1005,17 @@ export default function NewBusinessForm({
         Clicking outside does nothing to prevent accidental data loss.
       */}
       <div 
-        className="modal-backdrop-overlay" 
-        role="dialog"
-        aria-modal="true"
+        className="fullscreen-form-wrapper startup-theme" 
+        role="main"
+
         aria-labelledby="modal-title"
       >
         <div 
-          className="modal-dialog-card" 
+          className="fullscreen-form-card startup-card" 
           ref={modalRef} 
           tabIndex={-1}
-          style={{ maxWidth: '880px', width: '95%' }}
-          onClick={(e) => e.stopPropagation()}
+
+
         >
           {/* Background Glow */}
           <div className="modal-deco-backdrop">
@@ -1023,24 +1023,24 @@ export default function NewBusinessForm({
           </div>
 
           {/* Modal Header */}
-          <div className="modal-header-section" style={{ paddingBottom: '0.85rem' }}>
+          <div className="fullscreen-header-section" style={{ paddingBottom: '0.85rem' }}>
             <div className="modal-top-actions">
               {currentStep === 1 && onBack ? (
                 <button 
                   type="button" 
                   onClick={() => requestClose(true)} 
-                  className="modal-back-btn" 
-                  title="Return to Business Type Selection"
+                  className="fullscreen-back-btn" 
+                  title="Return to Dashboard"
                   id="modal-btn-back"
                 >
                   <ArrowLeft size={14} />
-                  <span>Back to Mode</span>
+                  <span>Back to Dashboard</span>
                 </button>
               ) : currentStep > 1 ? (
                 <button 
                   type="button" 
                   onClick={() => handlePrevStep(currentStep - 1)} 
-                  className="modal-back-btn" 
+                  className="fullscreen-back-btn" 
                   title="Return to previous section"
                   id="modal-btn-step-back"
                 >
@@ -1225,7 +1225,7 @@ export default function NewBusinessForm({
           {/* Form Body with Responsive Two-Column Grid */}
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
             <div 
-              className="modal-body-scroll" 
+              className="fullscreen-body-content" 
               ref={scrollContainerRef}
               style={{ paddingBottom: '3rem' }}
             >
@@ -1892,7 +1892,7 @@ export default function NewBusinessForm({
             </div>
 
             {/* Sticky Modal Footer Actions */}
-            <div className="modal-footer-sticky-clean">
+            <div className="fullscreen-footer-sticky-clean">
               {/* Footer Left: Step Counter & Required Fields Hint */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>
@@ -1957,7 +1957,7 @@ export default function NewBusinessForm({
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', padding: '0.55rem 0.95rem' }}
                   >
                     <RotateCcw size={14} />
-                    <span>Back to Mode</span>
+                    <span>Back to Dashboard</span>
                   </button>
                 ) : null}
 

@@ -1068,8 +1068,8 @@ export default function ExistingBusinessGrowthForm({
   return (
     <>
       <div
-        className="modal-backdrop-overlay"
-        role="dialog"
+        className="fullscreen-form-wrapper growth-theme"
+        role="main"
         aria-modal="true"
         aria-labelledby="modal-title"
       >

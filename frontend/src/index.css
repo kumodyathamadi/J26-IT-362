@@ -7057,4 +7057,261 @@ body[data-theme="dark"] {
   background: #1e293b;
   border-color: rgba(255, 255, 255, 0.12);
 }
-
+
+
+
+/* ==========================================================================
+   Full-Screen Form Layout System (New Startup & Existing Business Growth)
+   ========================================================================== */
+
+.fullscreen-form-wrapper {
+  width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+.fullscreen-form-card {
+  width: 100%;
+  background: linear-gradient(145deg, rgba(13, 22, 40, 0.94) 0%, rgba(7, 12, 24, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.fullscreen-form-card.startup-card {
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: 0 0 35px rgba(56, 189, 248, 0.1), 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.fullscreen-form-card.growth-card {
+  border-color: rgba(168, 85, 247, 0.35);
+  box-shadow: 0 0 35px rgba(168, 85, 247, 0.1), 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.fullscreen-header-section {
+  position: relative;
+  z-index: 2;
+  padding: 1.85rem 2.25rem 1.4rem 2.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: radial-gradient(100% 120% at 50% 0%, rgba(56, 189, 248, 0.07) 0%, transparent 75%);
+  text-align: center;
+}
+
+.growth-card .fullscreen-header-section {
+  background: radial-gradient(100% 120% at 50% 0%, rgba(168, 85, 247, 0.07) 0%, transparent 75%);
+}
+
+.fullscreen-body-content {
+  padding: 2rem 2.25rem 2.5rem 2.25rem;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.fullscreen-footer-sticky-clean {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  background: rgba(10, 16, 30, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1.1rem 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  box-shadow: 0 -10px 25px rgba(0, 0, 0, 0.35);
+}
+
+.fullscreen-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #94a3b8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  transition: all 0.18s ease;
+}
+
+.fullscreen-back-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* 2-Column Pathway Selector Cards for Dashboard */
+.dashboard-pathway-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .dashboard-pathway-grid {
+    grid-template-columns: 1fr;
+  }
+  .fullscreen-footer-sticky-clean {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+}
+
+.dashboard-pathway-card {
+  position: relative;
+  background: linear-gradient(145deg, rgba(13, 22, 40, 0.88) 0%, rgba(7, 12, 24, 0.94) 100%);
+  border-radius: 18px;
+  padding: 2rem 1.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.35rem;
+  cursor: pointer;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.dashboard-pathway-card.startup {
+  border: 1.5px solid rgba(56, 189, 248, 0.32);
+}
+
+.dashboard-pathway-card.startup:hover {
+  transform: translateY(-4px);
+  border-color: #38bdf8;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 30px rgba(56, 189, 248, 0.25);
+}
+
+.dashboard-pathway-card.growth {
+  border: 1.5px solid rgba(168, 85, 247, 0.32);
+}
+
+.dashboard-pathway-card.growth:hover {
+  transform: translateY(-4px);
+  border-color: #c084fc;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 30px rgba(168, 85, 247, 0.25);
+}
+
+.pathway-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.85rem;
+}
+
+.pathway-icon-box.startup {
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+}
+
+.pathway-icon-box.growth {
+  background: rgba(168, 85, 247, 0.15);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  color: #c084fc;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.2);
+}
+
+.pathway-features-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.pathway-feature-bullet {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+/* Light theme overrides for Full-Screen Form */
+[data-theme="light"] .fullscreen-form-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .fullscreen-form-card.startup-card {
+  border-color: rgba(2, 132, 199, 0.35);
+  box-shadow: 0 16px 40px rgba(2, 132, 199, 0.08);
+}
+
+[data-theme="light"] .fullscreen-form-card.growth-card {
+  border-color: rgba(147, 51, 234, 0.35);
+  box-shadow: 0 16px 40px rgba(147, 51, 234, 0.08);
+}
+
+[data-theme="light"] .fullscreen-header-section {
+  border-bottom-color: #e2e8f0;
+  background: #f8fafc;
+}
+
+[data-theme="light"] .fullscreen-footer-sticky-clean {
+  background: rgba(255, 255, 255, 0.96);
+  border-top-color: #e2e8f0;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .fullscreen-back-btn {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+[data-theme="light"] .fullscreen-back-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme="light"] .dashboard-pathway-card {
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .dashboard-pathway-card.startup {
+  border-color: rgba(2, 132, 199, 0.3);
+}
+
+[data-theme="light"] .dashboard-pathway-card.startup:hover {
+  border-color: #0284c7;
+  box-shadow: 0 16px 36px rgba(2, 132, 199, 0.16);
+}
+
+[data-theme="light"] .dashboard-pathway-card.growth {
+  border-color: rgba(147, 51, 234, 0.3);
+}
+
+[data-theme="light"] .dashboard-pathway-card.growth:hover {
+  border-color: #9333ea;
+  box-shadow: 0 16px 36px rgba(147, 51, 234, 0.16);
+}
+
+[data-theme="light"] .pathway-feature-bullet {
+  color: #475569;
+}
