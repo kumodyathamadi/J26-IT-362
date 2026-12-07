@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Base diagonal gradient: lavender/peach top-left -> slate middle -> deep oceanic blue bottom -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#a87fa2" />
+      <stop offset="22%" stop-color="#be9e9c" />
+      <stop offset="48%" stop-color="#647f97" />
+      <stop offset="74%" stop-color="#1e537d" />
+      <stop offset="100%" stop-color="#0b2d4d" />
+    </linearGradient>
+
+    <!-- Top-left magenta-peach glow -->
+    <radialGradient id="topLeftGlow" cx="12%" cy="14%" r="42%">
+      <stop offset="0%" stop-color="#f7bdd8" stop-opacity="0.85" />
+      <stop offset="35%" stop-color="#d28dc0" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#d28dc0" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Upper-center warm sand/peach mist -->
+    <radialGradient id="topMidGlow" cx="50%" cy="6%" r="45%">
+      <stop offset="0%" stop-color="#e9c8ba" stop-opacity="0.72" />
+      <stop offset="60%" stop-color="#9caab8" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#9caab8" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Bottom-left deep ocean shadow -->
+    <radialGradient id="bottomLeftShadow" cx="14%" cy="92%" r="55%">
+      <stop offset="0%" stop-color="#07223d" stop-opacity="0.92" />
+      <stop offset="60%" stop-color="#0e385e" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#0e385e" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Bottom-right electric cyan glow -->
+    <radialGradient id="bottomRightGlow" cx="88%" cy="74%" r="45%">
+      <stop offset="0%" stop-color="#3ea3db" stop-opacity="0.62" />
+      <stop offset="50%" stop-color="#1e689c" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#0b2d4d" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Soft bokeh fill gradients -->
+    <radialGradient id="bokehWhite" cx="45%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85" />
+      <stop offset="70%" stop-color="#ffe7ef" stop-opacity="0.52" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.72" />
+    </radialGradient>
+
+    <radialGradient id="bokehPeach" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffd5c7" stop-opacity="0.55" />
+      <stop offset="80%" stop-color="#f2b2a0" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#ffdcc9" stop-opacity="0.45" />
+    </radialGradient>
+
+    <radialGradient id="bokehCyan" cx="45%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#76d4ff" stop-opacity="0.42" />
+      <stop offset="75%" stop-color="#33a4de" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#87dcff" stop-opacity="0.55" />
+    </radialGradient>
+
+    <filter id="blurSoft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="22" />
+    </filter>
+    <filter id="blurMed" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" />
+    </filter>
+    <filter id="blurLight" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" />
+    </filter>
+  </defs>
+
+  <!-- Base Atmospheric Field -->
+  <rect width="1600" height="1000" fill="url(#bgGrad)" />
+  <rect width="1600" height="1000" fill="url(#topLeftGlow)" />
+  <rect width="1600" height="1000" fill="url(#topMidGlow)" />
+  <rect width="1600" height="1000" fill="url(#bottomLeftShadow)" />
+  <rect width="1600" height="1000" fill="url(#bottomRightGlow)" />
+
+  <!-- Deep Background Blurred Bokeh Spots -->
+  <g filter="url(#blurSoft)">
+    <circle cx="135" cy="95" r="95" fill="#f7b4f5" opacity="0.55" />
+    <circle cx="55" cy="240" r="85" fill="#ff9e8a" opacity="0.5" />
+    <circle cx="290" cy="125" r="78" fill="#ffd9ff" opacity="0.5" />
+    <circle cx="520" cy="295" r="92" fill="#f7beaa" opacity="0.48" />
+    <circle cx="515" cy="405" r="56" fill="#9a8fff" opacity="0.42" />
+    <circle cx="775" cy="465" r="76" fill="#ffd5c7" opacity="0.42" />
+    <circle cx="845" cy="545" r="46" fill="#6f9dff" opacity="0.65" />
+    <circle cx="910" cy="690" r="105" fill="#5da9db" opacity="0.28" />
+    <circle cx="1210" cy="765" r="88" fill="#46a3db" opacity="0.32" />
+  </g>
+
+  <!-- Mid-Depth Bokeh Lights -->
+  <g filter="url(#blurMed)">
+    <circle cx="155" cy="75" r="34" fill="#ffe0f7" opacity="0.7" />
+    <circle cx="245" cy="185" r="54" fill="#f7b7b7" opacity="0.5" />
+    <circle cx="425" cy="305" r="48" fill="#f9d0c0" opacity="0.55" />
+    <circle cx="620" cy="155" r="30" fill="#ffd4c4" opacity="0.52" />
+    <circle cx="600" cy="360" r="42" fill="#ffd4d0" opacity="0.55" />
+    <circle cx="785" cy="785" r="115" fill="#4a80ab" opacity="0.22" />
+    <circle cx="1355" cy="845" r="65" fill="#4cc2f7" opacity="0.45" />
+    <circle cx="1475" cy="865" r="52" fill="#6bd4ff" opacity="0.48" />
+  </g>
+
+  <!-- Crisp / Semi-Crisp Rimmed Bokeh Circles (Diagonal Light Stream) -->
+  <!-- Top-left luminous cluster -->
+  <circle cx="370" cy="34" r="74" fill="url(#bokehWhite)" stroke="rgba(255,255,255,0.68)" stroke-width="2" opacity="0.88" />
+  <circle cx="192" cy="188" r="92" fill="url(#bokehPeach)" stroke="rgba(255,255,255,0.82)" stroke-width="2.5" opacity="0.9" />
+  <circle cx="245" cy="242" r="72" fill="rgba(255,228,225,0.22)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+  <circle cx="206" cy="330" r="74" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.48)" stroke-width="1.5" />
+  <circle cx="0" cy="296" r="42" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" />
+  <circle cx="372" cy="222" r="36" fill="rgba(255,214,205,0.34)" />
+  <circle cx="515" cy="206" r="30" fill="rgba(255,212,204,0.44)" />
+
+  <!-- Mid-frame overlapping soft rings -->
+  <circle cx="578" cy="348" r="106" fill="url(#bokehPeach)" stroke="rgba(255,255,255,0.26)" stroke-width="1.5" opacity="0.68" />
+  <circle cx="602" cy="345" r="96" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.34)" stroke-width="1.5" />
+  <circle cx="536" cy="465" r="64" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
+  <circle cx="1010" cy="415" r="118" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" />
+  <circle cx="662" cy="578" r="92" fill="url(#bokehCyan)" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" opacity="0.78" />
+  <circle cx="1028" cy="698" r="120" fill="rgba(78,174,230,0.12)" stroke="rgba(135,212,255,0.2)" stroke-width="1.5" />
+
+  <!-- Bottom-right glowing cyan bokeh cluster -->
+  <circle cx="1108" cy="818" r="76" fill="url(#bokehCyan)" stroke="rgba(128,214,255,0.45)" stroke-width="1.8" opacity="0.72" />
+  <circle cx="1205" cy="740" r="66" fill="rgba(56,174,232,0.18)" stroke="rgba(140,220,255,0.34)" stroke-width="1.5" />
+  <circle cx="1445" cy="596" r="116" fill="url(#bokehCyan)" stroke="rgba(170,232,255,0.52)" stroke-width="2" opacity="0.72" />
+  <circle cx="1475" cy="870" r="115" fill="url(#bokehCyan)" stroke="rgba(155,226,255,0.68)" stroke-width="2" opacity="0.78" />
+  <circle cx="1485" cy="865" r="88" fill="rgba(96,204,255,0.2)" stroke="rgba(165,232,255,0.45)" stroke-width="1.5" />
+  <circle cx="1605" cy="706" r="64" fill="url(#bokehCyan)" stroke="rgba(170,232,255,0.65)" stroke-width="1.8" opacity="0.82" />
+  <circle cx="798" cy="995" r="108" fill="rgba(68,162,218,0.16)" stroke="rgba(140,214,255,0.34)" stroke-width="1.5" />
+
+  <!-- Delicate small highlights -->
+  <g filter="url(#blurLight)" opacity="0.75">
+    <circle cx="628" cy="618" r="22" fill="#d9f4ff" opacity="0.55" />
+    <circle cx="1395" cy="842" r="24" fill="#a8e8ff" opacity="0.7" />
+    <circle cx="1468" cy="815" r="18" fill="#bfefff" opacity="0.75" />
+  </g>
+</svg>
