@@ -1,13 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { AlertCircle, Save, Trash2, ArrowLeft } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { getFormText } from '../../utils/formI18n';
 
 /**
  * ConfirmDiscardDialog
  * Accessible confirmation dialog shown when user attempts to close a dirty form.
- * Offers 3 actions:
- * 1. "Keep editing" (default focus)
- * 2. "Save draft & close"
- * 3. "Discard"
  */
 export default function ConfirmDiscardDialog({
   isOpen,
@@ -15,6 +13,8 @@ export default function ConfirmDiscardDialog({
   onSaveAndClose,
   onDiscard,
 }) {
+  const { lang } = useLanguage();
+  const td = getFormText(lang).common.discardDialog;
   const keepEditingBtnRef = useRef(null);
   const dialogRef = useRef(null);
 
@@ -125,7 +125,7 @@ export default function ConfirmDiscardDialog({
                 letterSpacing: '-0.2px',
               }}
             >
-              Leave this intake?
+              {td.title}
             </h3>
             <p
               id="discard-dialog-desc"
@@ -136,7 +136,7 @@ export default function ConfirmDiscardDialog({
                 margin: 0,
               }}
             >
-              You have unsaved changes in your feasibility intake. What would you like to do before leaving?
+              {td.description}
             </p>
           </div>
         </div>
@@ -171,7 +171,7 @@ export default function ConfirmDiscardDialog({
             }}
           >
             <ArrowLeft size={16} />
-            <span>Keep editing</span>
+            <span>{td.keepEditing}</span>
           </button>
 
           <div
@@ -198,10 +198,10 @@ export default function ConfirmDiscardDialog({
                 color: '#2dd4bf',
                 border: '1px solid rgba(20, 184, 166, 0.35)',
               }}
-              title="Save entered fields to resume later"
+              title={td.saveAndClose}
             >
               <Save size={14} />
-              <span>Save draft & close</span>
+              <span>{td.saveAndClose}</span>
             </button>
 
             {/* Action 3: Discard changes (red outline) */}
@@ -221,10 +221,10 @@ export default function ConfirmDiscardDialog({
                 color: '#ef4444',
                 border: '1px solid #ef4444',
               }}
-              title="Discard all entered fields and reset form"
+              title={td.discard}
             >
               <Trash2 size={14} />
-              <span>Discard changes</span>
+              <span>{td.discard}</span>
             </button>
           </div>
         </div>

@@ -8,12 +8,18 @@ import {
 } from 'lucide-react';
 import NewBusinessForm from '../components/NewBusinessForm';
 import AiIntakeAssistant from '../components/AiIntakeAssistant';
+import { useLanguage } from '../context/LanguageContext';
+import { getFormText } from '../utils/formI18n';
 import { analyzeBusiness } from '../services/api';
 import { useToast } from '../components/common/Toast';
 
 export default function StartupPlanPage({ onAnalysisComplete }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const { lang } = useLanguage();
+  const ft = getFormText(lang);
+  const tc = ft.common;
+  const ts = ft.startup;
   
   const [intakeMode, setIntakeMode] = useState('ai'); // 'ai' | 'manual'
   const [extractedData, setExtractedData] = useState(null);
@@ -30,7 +36,7 @@ export default function StartupPlanPage({ onAnalysisComplete }) {
         onAnalysisComplete(profileResult);
       }
 
-      toast.success('Startup feasibility analysis completed successfully!');
+      toast.success(ts.toastSuccess);
 
       if (recordId) {
         navigate(`/businesses/${recordId}/feasibility`);
@@ -40,7 +46,7 @@ export default function StartupPlanPage({ onAnalysisComplete }) {
     } catch (err) {
       console.error('Startup plan analysis error:', err);
       const msg = typeof err === 'string' ? err : (err?.message || 'Unknown error occurred');
-      toast.error(`Analysis failed: ${msg}`);
+      toast.error(ts.toastError(msg));
       alert(`Error running AI Business Analysis: ${msg}`);
     } finally {
       setLoading(false);
@@ -97,15 +103,15 @@ export default function StartupPlanPage({ onAnalysisComplete }) {
             type="button" 
             onClick={handleBack} 
             className="fullscreen-back-btn" 
-            title="Return to Dashboard"
+            title={tc.backToDashboard}
           >
             <ArrowLeft size={14} />
-            <span>Dashboard</span>
+            <span>{tc.dashboard}</span>
           </button>
           
           <span className="plan-mode-page-title">
             <Rocket size={16} style={{ color: '#38bdf8' }} />
-            <span>New Startup Plan</span>
+            <span>{ts.pageTitle}</span>
           </span>
         </div>
 
@@ -117,8 +123,8 @@ export default function StartupPlanPage({ onAnalysisComplete }) {
             onClick={() => setIntakeMode('ai')}
           >
             <Sparkles size={14} />
-            <span>Use AI Assistant</span>
-            <span className="plan-mode-chip">Guided</span>
+            <span>{tc.useAiAssistant}</span>
+            <span className="plan-mode-chip">{tc.guidedChip}</span>
           </button>
           <button
             type="button"
@@ -126,7 +132,7 @@ export default function StartupPlanPage({ onAnalysisComplete }) {
             onClick={() => setIntakeMode('manual')}
           >
             <FileText size={14} />
-            <span>Fill Form Manually</span>
+            <span>{tc.fillFormManually}</span>
           </button>
         </div>
       </div>

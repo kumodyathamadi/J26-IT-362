@@ -1,5 +1,7 @@
 import React from 'react';
 import { Lightbulb } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { getFormText } from '../../utils/formI18n';
 
 /**
  * NarrativeTextarea
@@ -20,6 +22,8 @@ export default function NarrativeTextarea({
   disabled = false,
   className = '',
 }) {
+  const { lang } = useLanguage();
+  const t = getFormText(lang).common;
   const charCount = value ? String(value).length : 0;
 
   const handleInsertExample = (exampleText) => {
@@ -56,7 +60,7 @@ export default function NarrativeTextarea({
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
             <span style={{ fontSize: '0.7rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
               <Lightbulb size={11} className="text-amber-400" />
-              <span>Ideas:</span>
+              <span>{t.ideasLabel}</span>
             </span>
             {examples.map((ex, idx) => (
               <button
@@ -64,7 +68,7 @@ export default function NarrativeTextarea({
                 type="button"
                 onClick={() => handleInsertExample(ex)}
                 className="narrative-example-tag"
-                title="Click to insert example"
+                title={ex}
               >
                 + {ex}
               </button>
@@ -74,7 +78,7 @@ export default function NarrativeTextarea({
 
         {/* Character Counter */}
         <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500, marginLeft: 'auto' }}>
-          {charCount} {charCount === 1 ? 'character' : 'characters'}
+          {charCount} {charCount === 1 ? t.charSingular : t.charPlural}
         </span>
       </div>
     </div>

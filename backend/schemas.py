@@ -300,3 +300,58 @@ class HealthCheckResponse(BaseModel):
 
 class AdoptStrategyPayload(BaseModel):
     strategy_id: str = Field(..., description="ID or name of strategy to adopt (e.g. STRAT_02)")
+
+
+class UserRegisterRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=100, examples=["Kumodya Perera"])
+    email: str = Field(..., examples=["kumodya@example.com"])
+    password: str = Field(..., min_length=6, max_length=128)
+
+    @field_validator("full_name")
+    def validate_full_name(cls, v):
+        cleaned = v.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return cleaned
+
+    @field_validator("email")
+    def validate_email(cls, v):
+        cleaned = v.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned):
+            raise ValueError("Please enter a valid email address.")
+        return cleaned
+
+
+class UserLoginRequest(BaseModel):
+    email: str = Field(..., examples=["kumodya@example.com"])
+    password: str = Field(..., min_length=1)
+
+    @field_validator("email")
+    def normalize_email(cls, v):
+        return v.strip().lower()
+
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    full_name: Optional[str] = None
+    role: str = "user"
+    created_at: Optional[str] = None
+
+
+class AuthTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class PlanReviewRequest(BaseModel):
+    review_status: str = Field(..., examples=["approved", "needs_revision", "pending"])
+    review_notes: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("review_status")
+    def validate_review_status(cls, v):
+        val = (v or "").strip().lower()
+        if val not in {"pending", "approved", "needs_revision"}:
+            raise ValueError("review_status must be 'pending', 'approved', or 'needs_revision'.")
+        return val

@@ -1,16 +1,19 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { checkHealth } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import Logo from './Logo';
-import { User, Sun, Moon, ChevronDown, Check, Shield } from 'lucide-react';
+import { User, Sun, Moon, ChevronDown, Shield, LogIn, UserPlus, LogOut, ShieldCheck } from 'lucide-react';
 
 export default function Navbar({ currentProfile }) {
+  const location = useLocation();
   const [apiStatus, setApiStatus] = useState({ online: false, loading: true });
   const { isDarkMode, toggleTheme, setDarkMode, setLightMode } = useTheme();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileMenuRef = useRef(null);
-  const userName = 'Kumodya';
+  const userName = user?.full_name || user?.email?.split('@')[0] || 'Account';
 
   const handleSetLight = (e) => {
     if (e && e.stopPropagation) e.stopPropagation();
@@ -240,105 +243,156 @@ export default function Navbar({ currentProfile }) {
           </button>
         </div>
 
-        {/* User Profile Dropdown */}
-        <div ref={profileMenuRef} style={{ position: 'relative' }}>
-          <button
-            type="button"
-            onClick={() => setShowProfileMenu((prev) => !prev)}
-            className="user-profile-btn"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.55rem',
-              background: isDarkMode ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
-              border: isDarkMode ? '1px solid rgba(59, 130, 246, 0.28)' : '1px solid #cbd5e1',
-              padding: '0.35rem 0.75rem',
-              borderRadius: '24px',
-              cursor: 'pointer',
-              color: isDarkMode ? '#f8fafc' : '#0f172a',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              boxShadow: isDarkMode ? '0 2px 10px rgba(0, 0, 0, 0.25)' : '0 2px 10px rgba(0, 0, 0, 0.06)',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            <div
-              style={{
-                width: '24px',
-                height: '24px',
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#ffffff',
-                boxShadow: '0 0 8px rgba(6, 182, 212, 0.5)',
-              }}
+        {/* Authentication Controls: Sign In / Sign Up for guests, Profile Dropdown for signed-in users */}
+        {!isAuthenticated ? (
+          <div className="navbar-auth-actions">
+            <Link
+              to={
+                location.pathname !== '/login' && location.pathname !== '/register'
+                  ? `/login?redirect=${encodeURIComponent(location.pathname)}`
+                  : '/login'
+              }
+              className="navbar-auth-btn signin"
             >
-              <User size={13} />
-            </div>
-            <span>{userName}</span>
-            <ChevronDown size={14} style={{ color: isDarkMode ? '#94a3b8' : '#64748b', transform: showProfileMenu ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-          </button>
-
-          {/* Profile Menu Popup */}
-          {showProfileMenu && (
-            <div
-              style={{
-                position: 'absolute',
-                top: 'calc(100% + 8px)',
-                right: 0,
-                width: '220px',
-                background: isDarkMode ? '#0b1329' : '#ffffff',
-                border: isDarkMode ? '1px solid rgba(59, 130, 246, 0.35)' : '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '0.5rem',
-                boxShadow: isDarkMode ? '0 12px 36px rgba(0, 0, 0, 0.55), 0 0 20px rgba(59, 130, 246, 0.15)' : '0 12px 36px rgba(0, 0, 0, 0.12), 0 2px 10px rgba(0, 0, 0, 0.05)',
-                zIndex: 150,
-                backdropFilter: 'blur(16px)',
-                animation: 'fadeIn 0.15s ease-out',
-              }}
+              <LogIn size={14} />
+              <span>Sign In</span>
+            </Link>
+            <Link
+              to={
+                location.pathname !== '/login' && location.pathname !== '/register'
+                  ? `/register?redirect=${encodeURIComponent(location.pathname)}`
+                  : '/register'
+              }
+              className="navbar-auth-btn signup"
             >
-              <div style={{ padding: '0.5rem 0.65rem', borderBottom: isDarkMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: isDarkMode ? '#f8fafc' : '#0f172a' }}>
-                  {userName}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: isDarkMode ? '#64748b' : '#64748b' }}>
-                  Enterprise Plan · Active
-                </div>
-              </div>
+              <UserPlus size={14} />
+              <span>Sign Up</span>
+            </Link>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className={`navbar-admin-link ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
+                title="Open System Administrator Console"
+              >
+                <ShieldCheck size={14} />
+                <span>Admin Console</span>
+              </Link>
+            )}
 
-              <div style={{ padding: '0.35rem 0' }}>
-                <Link
-                  to="/dashboard"
-                  onClick={() => setShowProfileMenu(false)}
+            <div ref={profileMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => setShowProfileMenu((prev) => !prev)}
+                className="user-profile-btn"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.55rem',
+                  background: isDarkMode ? 'rgba(15, 23, 42, 0.85)' : '#ffffff',
+                  border: isDarkMode ? '1px solid rgba(59, 130, 246, 0.28)' : '1px solid #cbd5e1',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '24px',
+                  cursor: 'pointer',
+                  color: isDarkMode ? '#f8fafc' : '#0f172a',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  boxShadow: isDarkMode ? '0 2px 10px rgba(0, 0, 0, 0.25)' : '0 2px 10px rgba(0, 0, 0, 0.06)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <div
                   style={{
+                    width: '24px',
+                    height: '24px',
+                    borderRadius: '50%',
+                    background: isAdmin
+                      ? 'linear-gradient(135deg, #8b5cf6, #ec4899)'
+                      : 'linear-gradient(135deg, #06b6d4, #3b82f6)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.5rem 0.65rem',
-                    fontSize: '0.78rem',
-                    color: '#94a3b8',
-                    textDecoration: 'none',
-                    borderRadius: '6px',
-                    transition: 'all 0.15s',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#38bdf8';
-                    e.currentTarget.style.background = 'rgba(56, 189, 248, 0.1)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = '#94a3b8';
-                    e.currentTarget.style.background = 'transparent';
+                    justifyContent: 'center',
+                    color: '#ffffff',
+                    boxShadow: '0 0 8px rgba(6, 182, 212, 0.45)',
                   }}
                 >
-                  <Shield size={14} />
-                  <span>Home Page</span>
-                </Link>
-              </div>
+                  {isAdmin ? <ShieldCheck size={13} /> : <User size={13} />}
+                </div>
+                <span>{userName}</span>
+                {isAdmin && (
+                  <span className="navbar-role-badge">ADMIN</span>
+                )}
+                <ChevronDown size={14} style={{ color: isDarkMode ? '#94a3b8' : '#64748b', transform: showProfileMenu ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+              </button>
+
+              {/* Profile Menu Popup */}
+              {showProfileMenu && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 8px)',
+                    right: 0,
+                    width: '235px',
+                    background: isDarkMode ? '#0b1329' : '#ffffff',
+                    border: isDarkMode ? '1px solid rgba(59, 130, 246, 0.35)' : '1px solid #e2e8f0',
+                    borderRadius: '12px',
+                    padding: '0.5rem',
+                    boxShadow: isDarkMode ? '0 12px 36px rgba(0, 0, 0, 0.55), 0 0 20px rgba(59, 130, 246, 0.15)' : '0 12px 36px rgba(0, 0, 0, 0.12), 0 2px 10px rgba(0, 0, 0, 0.05)',
+                    zIndex: 150,
+                    backdropFilter: 'blur(16px)',
+                    animation: 'fadeIn 0.15s ease-out',
+                  }}
+                >
+                  <div style={{ padding: '0.5rem 0.65rem', borderBottom: isDarkMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: isDarkMode ? '#f8fafc' : '#0f172a' }}>
+                        {userName}
+                      </span>
+                      {isAdmin && <span className="navbar-role-badge">ADMIN</span>}
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {user?.email || 'Signed in'}
+                    </div>
+                  </div>
+
+                  <div style={{ padding: '0.35rem 0', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    {isAdmin && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setShowProfileMenu(false)}
+                        className="navbar-dropdown-item"
+                      >
+                        <ShieldCheck size={14} />
+                        <span>Admin Console</span>
+                      </Link>
+                    )}
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setShowProfileMenu(false)}
+                      className="navbar-dropdown-item"
+                    >
+                      <Shield size={14} />
+                      <span>Home Page</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        logout();
+                      }}
+                      className="navbar-dropdown-item danger"
+                    >
+                      <LogOut size={14} />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   </header>

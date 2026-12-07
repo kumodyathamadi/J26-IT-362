@@ -1,6 +1,8 @@
 import axios from 'axios';
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api';
+export const AUTH_TOKEN_STORAGE_KEY = 'sme360_auth_token';
+export const AUTH_USER_STORAGE_KEY = 'sme360_auth_user';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -9,6 +11,74 @@ const apiClient = axios.create({
   },
   timeout: 90000,
 });
+
+apiClient.interceptors.request.use((config) => {
+  try {
+    const token = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    if (token) {
+      config.headers = config.headers || {};
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch (e) {
+    // Ignore storage read errors
+  }
+  return config;
+});
+
+function extractApiErrorMessage(error, fallback) {
+  const detail = error?.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => `${d.loc?.slice(-1)[0] || 'Field'}: ${d.msg}`).join(', ');
+  }
+  if (error?.response?.data?.message) return error.response.data.message;
+  return error?.message || fallback;
+}
+
+async function parseBlobError(error, fallback) {
+  const err = new Error(fallback);
+  err.status = error?.response?.status || 500;
+  err.isAuthError = err.status === 401;
+
+  try {
+    const data = error?.response?.data;
+    if (data instanceof Blob) {
+      const text = await data.text();
+      const parsed = JSON.parse(text);
+      if (parsed?.detail) err.message = parsed.detail;
+    } else if (typeof data?.detail === 'string') {
+      err.message = data.detail;
+    }
+  } catch {
+    if (err.isAuthError) {
+      err.message = 'Please sign in or sign up to download your business plan report.';
+    }
+  }
+  return err;
+}
+
+export const registerUser = async ({ full_name, email, password }) => {
+  try {
+    const response = await apiClient.post('/auth/register', { full_name, email, password });
+    return response.data;
+  } catch (error) {
+    throw new Error(extractApiErrorMessage(error, 'Registration failed. Please check your details.'));
+  }
+};
+
+export const loginUser = async ({ email, password }) => {
+  try {
+    const response = await apiClient.post('/auth/login', { email, password });
+    return response.data;
+  } catch (error) {
+    throw new Error(extractApiErrorMessage(error, 'Invalid email or password.'));
+  }
+};
+
+export const fetchCurrentUser = async () => {
+  const response = await apiClient.get('/auth/me');
+  return response.data;
+};
 
 /**
  * Checks API server health and model status
@@ -216,7 +286,7 @@ export const downloadBusinessPlanPdf = async (profile) => {
     link.remove();
   } catch (error) {
     console.error('PDF Business Plan Generation Error:', error);
-    throw error;
+    throw await parseBlobError(error, 'PDF generation failed');
   }
 };
 
@@ -241,7 +311,7 @@ export const downloadBusinessPlanDocx = async (profile) => {
     link.remove();
   } catch (error) {
     console.error('DOCX Business Plan Generation Error:', error);
-    throw error;
+    throw await parseBlobError(error, 'DOCX generation failed');
   }
 };
 
@@ -292,6 +362,52 @@ export const adoptStrategy = async (recordId, strategyId) => {
  */
 export const applyScenarioToBusiness = async (recordId, scenarioParameters) => {
   const response = await apiClient.post(`/business/record/${recordId}/apply-scenario`, scenarioParameters);
+  return response.data;
+};
+
+/* ========================================================================= */
+/* Administrator System & Business Plan Quality Management Endpoints         */
+/* ========================================================================= */
+export const fetchAdminOverview = async () => {
+  const response = await apiClient.get('/admin/overview');
+  return response.data;
+};
+
+export const fetchAdminPlans = async (params = {}) => {
+  const response = await apiClient.get('/admin/plans', { params });
+  return response.data;
+};
+
+export const reviewAdminPlan = async (recordId, { review_status, review_notes }) => {
+  const response = await apiClient.patch(`/admin/plans/${recordId}/review`, {
+    review_status,
+    review_notes,
+  });
+  return response.data;
+};
+
+export const regenerateAdminPlan = async (recordId) => {
+  const response = await apiClient.post(`/admin/plans/${recordId}/regenerate`);
+  return response.data;
+};
+
+export const deleteAdminPlan = async (recordId) => {
+  const response = await apiClient.delete(`/admin/plans/${recordId}`);
+  return response.data;
+};
+
+export const restoreAdminPlan = async (recordId) => {
+  const response = await apiClient.post(`/admin/plans/${recordId}/restore`);
+  return response.data;
+};
+
+export const fetchAdminUsers = async () => {
+  const response = await apiClient.get('/admin/users');
+  return response.data;
+};
+
+export const fetchAdminAuditLogs = async (limit = 100) => {
+  const response = await apiClient.get('/admin/audit-logs', { params: { limit } });
   return response.data;
 };
 

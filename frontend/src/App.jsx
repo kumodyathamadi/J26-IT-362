@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Breadcrumbs from './components/Breadcrumbs';
 import Dashboard from './components/Dashboard';
@@ -17,15 +17,22 @@ import NotFoundPage from './components/NotFoundPage';
 import { ToastProvider } from './components/common/Toast';
 import StartupPlanPage from './pages/StartupPlanPage';
 import GrowthPlanPage from './pages/GrowthPlanPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { AuthProvider } from './context/AuthContext';
 function AppLayout({ activeProfile }) {
+  const location = useLocation();
+  const isWorkspaceRoute = location.pathname.startsWith('/businesses/');
+
   return (
     <div className="app-container">
       <Navbar currentProfile={activeProfile} />
       <div className="main-layout">
         <main className="content-viewport">
-          <Breadcrumbs activeProfile={activeProfile} />
+          {!isWorkspaceRoute && <Breadcrumbs activeProfile={activeProfile} />}
           <Outlet />
         </main>
       </div>
@@ -43,14 +50,18 @@ export default function App() {
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ThemeProvider>
         <LanguageProvider>
-          <ToastProvider>
-            <Routes>
-              {/* Redirect /login directly to /dashboard (Login/Register form removed) */}
-              <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+          <AuthProvider>
+            <ToastProvider>
+              <Routes>
+                {/* Guest-accessible App Shell */}
+                <Route element={<AppLayout activeProfile={activeProfile} />}>
+                  {/* Authentication Pages */}
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/signup" element={<Navigate to="/register" replace />} />
+                  <Route path="/admin" element={<AdminDashboardPage />} />
 
-              {/* Application Routes */}
-              <Route element={<AppLayout activeProfile={activeProfile} />}>
-                <Route index element={<Navigate to="/dashboard" replace />} />
+                  <Route index element={<Navigate to="/dashboard" replace />} />
                 <Route 
                   path="/dashboard" 
                   element={
@@ -106,13 +117,14 @@ export default function App() {
                     <Route path="profile" element={<Navigate to="../" replace />} />
                   </Route>
 
-                  {/* 404 Catch-All Page */}
-                  <Route path="*" element={<NotFoundPage />} />
-                </Route>
+                {/* 404 Catch-All Page */}
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
             </Routes>
           </ToastProvider>
-        </LanguageProvider>
-      </ThemeProvider>
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
     </BrowserRouter>
   );
 }

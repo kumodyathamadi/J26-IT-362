@@ -34,7 +34,10 @@ import SegmentedPills from './common/SegmentedPills';
 import NarrativeTextarea from './common/NarrativeTextarea';
 import ScoreSliderInput from './common/ScoreSliderInput';
 import CompactModelCards from './common/CompactModelCards';
+import FormLanguageToggle from './common/FormLanguageToggle';
 import { useFormDraft } from '../utils/useFormDraft';
+import { useLanguage } from '../context/LanguageContext';
+import { getFormText } from '../utils/formI18n';
 
 const SRI_LANKA_DISTRICTS = [
   'Colombo',
@@ -263,6 +266,34 @@ export default function NewBusinessForm({
   onFormChange,
   stageBadge
 }) {
+  const { lang } = useLanguage();
+  const ft = getFormText(lang);
+  const tc = ft.common;
+  const ts = ft.startup;
+
+  const localizedDistrictOptions = useMemo(
+    () => SRI_LANKA_DISTRICTS.map((d) => ({ value: d, label: tc.districts[d] || d })),
+    [tc]
+  );
+
+  const localizedCategoryOptions = useMemo(
+    () => CATEGORY_OPTIONS.map((opt) => ({
+      ...opt,
+      label: ts.categories[opt.value]?.label || opt.label,
+      subtitle: ts.categories[opt.value]?.subtitle || opt.subtitle,
+    })),
+    [ts]
+  );
+
+  const localizedCompetitionOptions = useMemo(
+    () => COMPETITION_LEVEL_OPTIONS.map((opt) => ({
+      ...opt,
+      label: tc.competition[opt.value]?.label || opt.label,
+      subtitle: tc.competition[opt.value]?.subtitle || opt.subtitle,
+    })),
+    [tc]
+  );
+
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState(() => {
     const merged = { ...EMPTY_STARTUP_STATE };
@@ -517,9 +548,9 @@ export default function NewBusinessForm({
     const isMissing = isFieldMissing(val);
 
     if (isMissing) {
-      const label = FIELD_HUMAN_LABELS[key];
+      const label = ts.humanLabels[key] || FIELD_HUMAN_LABELS[key];
       if (label) {
-        return `Please provide ${label}.`;
+        return tc.errors.required(label);
       }
       return null;
     }
@@ -529,109 +560,109 @@ export default function NewBusinessForm({
     // Business Name Length Check
     if (key === 'business_name' && typeof val === 'string' && val.trim().length > 0) {
       if (val.trim().length < 2) {
-        return 'Business Name must be at least 2 characters.';
+        return tc.errors.businessNameMin;
       }
       if (val.trim().length > 60) {
-        return 'Business Name cannot exceed 60 characters.';
+        return tc.errors.businessNameMax;
       }
     }
 
     // Available Capital: LKR 10,000 to 100,000,000
     if (key === 'available_capital_lkr') {
       if (num < 10000) {
-        return 'Available Capital must be at least LKR 10,000 for a viable business setup.';
+        return ts.errors.capitalMin;
       }
       if (num > 100000000) {
-        return 'Available Capital cannot exceed LKR 100,000,000 (100 Million) for an SME. Please enter a realistic amount.';
+        return ts.errors.capitalMax;
       }
     }
 
     // Loan Amount: Up to LKR 75,000,000
     if (key === 'loan_amount_lkr') {
       if (num < 0) {
-        return 'Loan amount cannot be negative.';
+        return tc.errors.loanNegative;
       }
       if (num > 75000000) {
-        return 'Loan amount exceeds maximum SME credit threshold (LKR 75 Million).';
+        return tc.errors.loanMax;
       }
     }
 
     // Monthly Operating Budget: LKR 5,000 to 50,000,000
     if (key === 'monthly_budget_lkr') {
       if (num < 5000) {
-        return 'Monthly Operating Budget must be at least LKR 5,000.';
+        return ts.errors.budgetMin;
       }
       if (num > 50000000) {
-        return 'Monthly Operating Budget cannot exceed LKR 50,000,000 (50 Million).';
+        return ts.errors.budgetMax;
       }
     }
 
     // Initial Inventory Cost: Up to LKR 60,000,000
     if (key === 'initial_inventory_cost_lkr') {
       if (num < 0) {
-        return 'Initial Inventory Cost cannot be negative.';
+        return tc.errors.inventoryNegative;
       }
       if (num > 60000000) {
-        return 'Initial Inventory Cost cannot exceed LKR 60,000,000.';
+        return tc.errors.inventoryMax;
       }
     }
 
     // Expected Customer Spend / Unit Price: LKR 10 to 250,000
     if (key === 'expected_price_lkr') {
       if (num < 10) {
-        return 'Average Customer Spend per Visit must be at least LKR 10.';
+        return tc.errors.priceMin;
       }
       if (num > 250000) {
-        return 'Average Customer Spend cannot exceed LKR 250,000 for retail SME transactions.';
+        return tc.errors.priceMax;
       }
     }
 
     // Expected Customers per Day: 1 to 2,500
     if (key === 'expected_customers_per_day') {
       if (num < 1) {
-        return 'Expected Customers / Day must be at least 1.';
+        return ts.errors.customersMin;
       }
       if (num > 2500) {
-        return 'Expected Customers / Day cannot exceed 2,500 for a single retail SME storefront.';
+        return ts.errors.customersMax;
       }
     }
 
     // Customer Demand Score: 1 to 100
     if (key === 'customer_demand_score' && (num < 1 || num > 100)) {
-      return 'Customer Demand Score must be between 1 and 100.';
+      return tc.errors.demandRange;
     }
 
     // Operating Days per Month: 10 to 31
     if (key === 'expected_operating_days_per_month' && (num < 10 || num > 31)) {
-      return 'Operating Days per Month must be between 10 and 31 days.';
+      return tc.errors.operatingDaysRange;
     }
 
     // Entrepreneur Experience: 0 to 60 years
     if (key === 'entrepreneur_experience_years') {
       if (num < 0) {
-        return 'Entrepreneur Experience cannot be negative.';
+        return ts.errors.expNegative;
       }
       if (num > 60) {
-        return 'Entrepreneur Experience cannot exceed 60 years.';
+        return ts.errors.expMax;
       }
     }
 
     // Staff Count: 0 to 100 staff
     if (key === 'available_staff_count') {
       if (num < 0) {
-        return 'Available Staff Count cannot be negative.';
+        return ts.errors.staffNegative;
       }
       if (num > 100) {
-        return 'Available Staff Count cannot exceed 100 for an SME.';
+        return ts.errors.staffMax;
       }
     }
 
     if (key === 'required_staff_count') {
       if (num < 0) {
-        return 'Required Staff Count cannot be negative.';
+        return ts.errors.staffNegative;
       }
       if (num > 100) {
-        return 'Required Staff Count cannot exceed 100.';
+        return ts.errors.staffMax;
       }
     }
 
@@ -641,13 +672,13 @@ export default function NewBusinessForm({
   // Required remaining fields counters
   const missingStep1Keys = useMemo(
     () => REQUIRED_SECTION_1_KEYS.filter((k) => !!getFieldError(k)),
-    [formData]
+    [formData, lang]
   );
   const remainingCountStep1 = missingStep1Keys.length;
 
   const missingStep2Keys = useMemo(
     () => REQUIRED_SECTION_2_KEYS.filter((k) => !!getFieldError(k)),
-    [formData]
+    [formData, lang]
   );
   const remainingCountStep2 = missingStep2Keys.length;
 
@@ -660,8 +691,8 @@ export default function NewBusinessForm({
       if (missingStep1Keys.length === 1) {
         setValidationError(getFieldError(missingStep1Keys[0]));
       } else {
-        const labels = missingStep1Keys.map((k) => FIELD_HUMAN_LABELS[k] || k).join(', ');
-        setValidationError(`Please complete required fields: ${labels}.`);
+        const labels = missingStep1Keys.map((k) => ts.humanLabels[k] || FIELD_HUMAN_LABELS[k] || k).join(', ');
+        setValidationError(tc.pleaseCompleteFields(labels));
       }
       focusFirstInvalidField(missingStep1Keys);
       return;
@@ -683,8 +714,8 @@ export default function NewBusinessForm({
       if (missingStep2Keys.length === 1) {
         setValidationError(getFieldError(missingStep2Keys[0]));
       } else {
-        const labels = missingStep2Keys.map((k) => FIELD_HUMAN_LABELS[k] || k).join(', ');
-        setValidationError(`Please complete required fields: ${labels}.`);
+        const labels = missingStep2Keys.map((k) => ts.humanLabels[k] || FIELD_HUMAN_LABELS[k] || k).join(', ');
+        setValidationError(tc.pleaseCompleteFields(labels));
       }
       focusFirstInvalidField(missingStep2Keys);
       return;
@@ -741,8 +772,8 @@ export default function NewBusinessForm({
       const touchedUpdates = {};
       missingStep1Keys.forEach((k) => { touchedUpdates[k] = true; });
       setTouched((prev) => ({ ...prev, ...touchedUpdates }));
-      const labels = missingStep1Keys.map((k) => FIELD_HUMAN_LABELS[k] || k).join(', ');
-      setValidationError(`Please complete required fields in Section 1: ${labels}.`);
+      const labels = missingStep1Keys.map((k) => ts.humanLabels[k] || FIELD_HUMAN_LABELS[k] || k).join(', ');
+      setValidationError(tc.pleaseCompleteStep1(labels));
       focusFirstInvalidField(missingStep1Keys);
       return;
     }
@@ -752,8 +783,8 @@ export default function NewBusinessForm({
       const touchedUpdates = {};
       missingStep2Keys.forEach((k) => { touchedUpdates[k] = true; });
       setTouched((prev) => ({ ...prev, ...touchedUpdates }));
-      const labels = missingStep2Keys.map((k) => FIELD_HUMAN_LABELS[k] || k).join(', ');
-      setValidationError(`Please complete required fields in Section 2: ${labels}.`);
+      const labels = missingStep2Keys.map((k) => ts.humanLabels[k] || FIELD_HUMAN_LABELS[k] || k).join(', ');
+      setValidationError(tc.pleaseCompleteStep2(labels));
       focusFirstInvalidField(missingStep2Keys);
       return;
     }
@@ -884,11 +915,11 @@ export default function NewBusinessForm({
 
   // Derived Province for read-only preview
   const distKey = (formData.district || '').trim().toLowerCase();
-  const derivedProvinceDisplay = DISTRICT_TO_PROVINCE[distKey] 
-    ? `${DISTRICT_TO_PROVINCE[distKey]} Province` 
-    : formData.district 
-    ? 'Auto-derived' 
-    : 'Select a district first';
+  const derivedProvinceDisplay = DISTRICT_TO_PROVINCE[distKey]
+    ? (lang === 'si' ? tc.provinceWestern : `${DISTRICT_TO_PROVINCE[distKey]} ${tc.provinceSuffix}`)
+    : formData.district
+    ? tc.autoDerived
+    : tc.autoFilledPending;
 
   const renderFloatingField = ({
     label,
@@ -922,7 +953,7 @@ export default function NewBusinessForm({
             {isAi && (
               <span className="floating-field-ai-badge" title="Populated automatically by AI">
                 <Sparkles size={10} />
-                <span>AI-filled</span>
+                <span>{tc.aiFilled}</span>
               </span>
             )}
           </div>
@@ -960,7 +991,7 @@ export default function NewBusinessForm({
             {isAi && (
               <span className="floating-field-ai-badge" title="Populated automatically by AI">
                 <Sparkles size={10} />
-                <span>AI-filled</span>
+                <span>{tc.aiFilled}</span>
               </span>
             )}
           </div>
@@ -1034,33 +1065,35 @@ export default function NewBusinessForm({
                   id="modal-btn-back"
                 >
                   <ArrowLeft size={14} />
-                  <span>Back to Dashboard</span>
+                  <span>{tc.backToDashboard}</span>
                 </button>
               ) : currentStep > 1 ? (
                 <button 
                   type="button" 
                   onClick={() => handlePrevStep(currentStep - 1)} 
                   className="fullscreen-back-btn" 
-                  title="Return to previous section"
+                  title={tc.backToStep(currentStep - 1)}
                   id="modal-btn-step-back"
                 >
                   <ArrowLeft size={14} />
-                  <span>Back to Step {currentStep - 1}</span>
+                  <span>{tc.backToStep(currentStep - 1)}</span>
                 </button>
               ) : <div />}
 
-              {/* Header Right: Draft Indicator + Close (X) */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              {/* Header Right: Language Toggle + Draft Indicator + Close (X) */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <FormLanguageToggle />
+
                 {saveStatus === 'saved' && (
                   <span className="draft-saved-pill" title="Changes auto-saved to your browser">
                     <Check size={11} />
-                    <span>Draft saved</span>
+                    <span>{tc.draftSaved}</span>
                   </span>
                 )}
                 {saveStatus === 'saving' && (
                   <span className="draft-saving-pill">
                     <Loader2 size={11} className="spin" />
-                    <span>Saving...</span>
+                    <span>{tc.saving}</span>
                   </span>
                 )}
 
@@ -1069,7 +1102,7 @@ export default function NewBusinessForm({
                     type="button" 
                     onClick={() => requestClose(false)} 
                     className="modal-close-icon-btn" 
-                    title="Close Form (Esc)"
+                    title={tc.closeFormTitle}
                     id="modal-btn-close"
                   >
                     <X size={18} />
@@ -1092,24 +1125,20 @@ export default function NewBusinessForm({
                   gap: '0.35rem' 
                 }}
               >
-                <Rocket size={12} /> New Business Feasibility Intake
+                <Rocket size={12} /> {ts.stageBadge}
               </span>
               <span className="intake-stage-dot" style={{ fontSize: '0.75rem', fontWeight: 600 }}>•</span>
               <span className="intake-step-hint" style={{ fontSize: '0.75rem', fontWeight: 600 }}>
-                Step {currentStep} of 3
+                {tc.stepOf(currentStep, 3)}
               </span>
             </div>
 
             <h2 id="modal-title" className="modal-title" style={{ marginTop: '0.4rem', fontSize: '1.3rem' }}>
-              {currentStep === 1 && '1. Startup Profile & Catchment Location'}
-              {currentStep === 2 && '2. Financial Capital, Demand & Setup Readiness'}
-              {currentStep === 3 && '3. Startup Strategy & Plan Narrative (Optional)'}
+              {ts.stepTitles[currentStep]}
             </h2>
 
             <p className="modal-subtitle" style={{ fontSize: '0.8rem', maxWidth: '640px', margin: '0 auto' }}>
-              {currentStep === 1 && 'Define your new enterprise concept, category, business model, and district location.'}
-              {currentStep === 2 && 'Detail your available startup capital, expected customer throughput, and initial operational requirements.'}
-              {currentStep === 3 && 'Provide supplementary marketing, competitor, and financial strategy details for your personalized plan.'}
+              {ts.stepSubtitles[currentStep]}
             </p>
 
             {/* Stepper with click navigation */}
@@ -1118,12 +1147,12 @@ export default function NewBusinessForm({
                 className={`form-step-pill ${currentStep === 1 ? 'active' : currentStep > 1 ? 'completed' : ''}`}
                 onClick={() => handleStepClick(1)}
                 style={{ cursor: currentStep > 1 ? 'pointer' : 'default' }}
-                title="Jump to Step 1"
+                title={ts.stepperLabels[1]}
               >
                 <div className="form-step-number">
                   {currentStep > 1 ? <Check size={11} /> : '1'}
                 </div>
-                <span className="form-step-label">Startup Profile</span>
+                <span className="form-step-label">{ts.stepperLabels[1]}</span>
               </div>
 
               <div className={`form-step-track ${currentStep > 1 ? 'filled' : ''}`} />
@@ -1132,12 +1161,12 @@ export default function NewBusinessForm({
                 className={`form-step-pill ${currentStep === 2 ? 'active' : currentStep > 2 ? 'completed' : ''}`}
                 onClick={() => handleStepClick(2)}
                 style={{ cursor: (currentStep > 2 || remainingCountStep1 === 0) ? 'pointer' : 'not-allowed' }}
-                title={remainingCountStep1 > 0 ? 'Complete Step 1 required fields first' : 'Jump to Step 2'}
+                title={ts.stepperLabels[2]}
               >
                 <div className="form-step-number">
                   {currentStep > 2 ? <Check size={11} /> : '2'}
                 </div>
-                <span className="form-step-label">Capital & Operations</span>
+                <span className="form-step-label">{ts.stepperLabels[2]}</span>
               </div>
 
               <div className={`form-step-track ${currentStep > 2 ? 'filled' : ''}`} />
@@ -1146,10 +1175,10 @@ export default function NewBusinessForm({
                 className={`form-step-pill ${currentStep === 3 ? 'active' : ''}`}
                 onClick={() => handleStepClick(3)}
                 style={{ cursor: (remainingCountStep1 === 0 && remainingCountStep2 === 0) ? 'pointer' : 'not-allowed' }}
-                title={(remainingCountStep1 > 0 || remainingCountStep2 > 0) ? 'Complete Step 1 & 2 required fields first' : 'Jump to Step 3'}
+                title={ts.stepperLabels[3]}
               >
                 <div className="form-step-number">3</div>
-                <span className="form-step-label">Strategy Narrative</span>
+                <span className="form-step-label">{ts.stepperLabels[3]}</span>
               </div>
             </div>
 
@@ -1159,7 +1188,7 @@ export default function NewBusinessForm({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#7dd3fc', fontSize: '0.8rem' }}>
                   <FileText size={15} className="text-sky-400" style={{ flexShrink: 0 }} />
                   <span>
-                    You have an unfinished draft from earlier.
+                    {tc.unfinishedDraft}
                   </span>
                 </div>
 
@@ -1179,7 +1208,7 @@ export default function NewBusinessForm({
                     onMouseEnter={(e) => e.target.style.color = '#f8fafc'}
                     onMouseLeave={(e) => e.target.style.color = '#94a3b8'}
                   >
-                    Start fresh
+                    {tc.startFresh}
                   </button>
                   <span style={{ color: 'rgba(56, 189, 248, 0.4)' }}>|</span>
                   <button
@@ -1195,7 +1224,7 @@ export default function NewBusinessForm({
                       borderRadius: '6px',
                     }}
                   >
-                    Resume
+                    {tc.resume}
                   </button>
                 </div>
               </div>
@@ -1236,7 +1265,7 @@ export default function NewBusinessForm({
                   <div className="modal-section-header first-section wizard-col-full">
                     <div className="modal-section-title-wrap" style={{ color: '#60a5fa' }}>
                       <Building size={16} />
-                      <span>STARTUP PROFILE & LOCATION</span>
+                      <span>{ts.sections.s1Profile}</span>
                     </div>
                     <div className="modal-section-line" />
                   </div>
@@ -1244,9 +1273,9 @@ export default function NewBusinessForm({
                   {/* Business Name (Spans both columns) */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Business Name',
+                      label: ts.fields.business_name.label,
                       name: 'business_name',
-                      helperText: 'Optional. Leave blank to generate an automatic commercial reference.',
+                      helperText: ts.fields.business_name.helper,
                       children: (
                         <input 
                           id="business_name"
@@ -1255,7 +1284,7 @@ export default function NewBusinessForm({
                           value={formData.business_name} 
                           onChange={handleChange}
                           onBlur={() => handleBlur('business_name')}
-                          placeholder="e.g. Colombo Fresh Mart"
+                          placeholder={ts.fields.business_name.placeholder}
                           className="floating-field-input" 
                         />
                       )
@@ -1265,18 +1294,18 @@ export default function NewBusinessForm({
                   {/* Business Category (4 selectable icon cards full width) */}
                   <div className="wizard-col-full">
                     <OptionCardGroup
-                      label="Business Category"
+                      label={ts.fields.business_category.label}
                       name="business_category"
                       isRequired={true}
                       value={formData.business_category}
-                      options={CATEGORY_OPTIONS}
+                      options={localizedCategoryOptions}
                       onChange={handleChange}
                       onBlur={handleBlur}
                       error={(touched.business_category || submitted) ? getFieldError('business_category') : null}
                       isAi={isAiFilled('business_category')}
                       matchFn={matchCategoryValue}
                       columns={4}
-                      helperText="Choose the category best matching your primary commercial offering."
+                      helperText={ts.fields.business_category.helper}
                     />
                   </div>
 
@@ -1285,11 +1314,11 @@ export default function NewBusinessForm({
                     {/* Business Model */}
                     <div className="wizard-col-third">
                       {renderFloatingField({
-                        label: 'Business Model',
+                        label: ts.fields.business_model.label,
                         name: 'business_model',
                         isRequired: true,
                         isCustom: true,
-                        helperText: 'Select delivery format to patrons.',
+                        helperText: ts.fields.business_model.helper,
                         children: (
                           <CompactModelCards
                             name="business_model"
@@ -1304,17 +1333,17 @@ export default function NewBusinessForm({
                     {/* Operating District (Searchable Dropdown) */}
                     <div className="wizard-col-third">
                       <SearchableSelect
-                        label="Operating District"
+                        label={ts.fields.district.label}
                         name="district"
                         isRequired={true}
                         value={formData.district}
-                        options={SRI_LANKA_DISTRICTS}
-                        placeholder="Type to search..."
+                        options={localizedDistrictOptions}
+                        placeholder={tc.typeToSearch}
                         onChange={handleChange}
                         onBlur={handleBlur}
                         error={(touched.district || submitted) ? getFieldError('district') : null}
                         isAi={isAiFilled('district')}
-                        helperText="Restricted to Western Province pilot districts."
+                        helperText={ts.fields.district.helper}
                       />
                     </div>
 
@@ -1331,12 +1360,12 @@ export default function NewBusinessForm({
                         >
                           <div className="floating-field-top-row">
                             <label className="floating-field-label" htmlFor="derived_province" style={{ color: '#94a3b8' }}>
-                              Province
+                              {ts.fields.province.label}
                             </label>
 
                             <span className="floating-field-locked-badge" style={{ fontSize: '0.68rem', padding: '0.1rem 0.4rem' }}>
                               <ShieldCheck size={10} />
-                              <span>Auto-Filled</span>
+                              <span>{tc.autoFilled}</span>
                             </span>
                           </div>
 
@@ -1366,7 +1395,7 @@ export default function NewBusinessForm({
                   {/* Operating Location Setting */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Operating Location Setting',
+                      label: ts.fields.location_type.label,
                       name: 'location_type',
                       isRequired: true,
                       isSelect: true,
@@ -1379,12 +1408,12 @@ export default function NewBusinessForm({
                           onBlur={() => handleBlur('location_type')}
                           className="floating-field-select"
                         >
-                          <option value="">Select Location Setting</option>
-                          <option value="Commercial City Center">Commercial City Center</option>
-                          <option value="Suburban Commercial Hub">Suburban Commercial Hub</option>
-                          <option value="Residential Main Road">Residential Main Road</option>
-                          <option value="Transit Station Vicinity">Transit Station Vicinity</option>
-                          <option value="Rural Town Center">Rural Town Center</option>
+                          <option value="">{tc.locationOptions.placeholder}</option>
+                          <option value="Commercial City Center">{tc.locationOptions['Commercial City Center']}</option>
+                          <option value="Suburban Commercial Hub">{tc.locationOptions['Suburban Commercial Hub']}</option>
+                          <option value="Residential Main Road">{tc.locationOptions['Residential Main Road']}</option>
+                          <option value="Transit Station Vicinity">{tc.locationOptions['Transit Station Vicinity']}</option>
+                          <option value="Rural Town Center">{tc.locationOptions['Rural Town Center']}</option>
                         </select>
                       )
                     })}
@@ -1393,10 +1422,10 @@ export default function NewBusinessForm({
                   {/* Proposed Startup Action */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Proposed Startup Action',
+                      label: ts.fields.proposed_action.label,
                       name: 'proposed_action',
                       isSelect: true,
-                      helperText: 'Select the primary launch activity for this new venture.',
+                      helperText: ts.fields.proposed_action.helper,
                       children: (
                         <select 
                           id="proposed_action"
@@ -1406,9 +1435,9 @@ export default function NewBusinessForm({
                           onBlur={() => handleBlur('proposed_action')}
                           className="floating-field-select"
                         >
-                          <option value="">Select Startup Action</option>
+                          <option value="">{ts.startupActionsPlaceholder}</option>
                           {STARTUP_ACTIONS.map((a) => (
-                            <option key={a} value={a}>{a}</option>
+                            <option key={a} value={a}>{ts.startupActions[a] || a}</option>
                           ))}
                         </select>
                       )
@@ -1418,10 +1447,10 @@ export default function NewBusinessForm({
                   {/* Startup Concept & Value Proposition */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Startup Concept & Value Proposition',
+                      label: ts.fields.additional_description.label,
                       name: 'additional_description',
                       isCustom: true,
-                      helperText: 'Briefly describe target customers, offerings, and competitive strengths.',
+                      helperText: ts.fields.additional_description.helper,
                       children: (
                         <NarrativeTextarea
                           id="additional_description"
@@ -1430,12 +1459,8 @@ export default function NewBusinessForm({
                           onChange={handleChange}
                           onBlur={handleBlur}
                           rows={3}
-                          placeholder="e.g. A neighborhood mini-mart offering fresh produce, daily essentials, and doorstep delivery..."
-                          examples={[
-                            'Fresh organic produce daily',
-                            'Free neighborhood delivery within 2km',
-                            'Competitive wholesale bulk prices'
-                          ]}
+                          placeholder={ts.fields.additional_description.placeholder}
+                          examples={ts.fields.additional_description.examples}
                         />
                       )
                     })}
@@ -1448,16 +1473,16 @@ export default function NewBusinessForm({
                 <div className="form-step-content wizard-form-grid">
                   {/* SECTION 1: STARTUP CAPITAL & OPERATING BUDGET */}
                   <div className="wizard-col-full wizard-section-label" style={{ color: 'var(--accent-teal)' }}>
-                    <span>STARTUP CAPITAL & OPERATING BUDGET</span>
+                    <span>{ts.sections.s2Capital}</span>
                   </div>
 
                   {/* Available Capital */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Available Startup Capital (LKR)',
+                      label: ts.fields.available_capital_lkr.label,
                       name: 'available_capital_lkr',
                       isRequired: true,
-                      helperText: 'Total committed founder/partner funds.',
+                      helperText: ts.fields.available_capital_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="available_capital_lkr"
@@ -1465,7 +1490,7 @@ export default function NewBusinessForm({
                           value={formData.available_capital_lkr} 
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 1,000,000"
+                          placeholder={ts.fields.available_capital_lkr.placeholder}
                         />
                       )
                     })}
@@ -1474,9 +1499,9 @@ export default function NewBusinessForm({
                   {/* Loan Financing */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Planned Loan Financing (LKR)',
+                      label: ts.fields.loan_amount_lkr.label,
                       name: 'loan_amount_lkr',
-                      helperText: 'Optional. Leave blank or enter 0 if self-funded.',
+                      helperText: ts.fields.loan_amount_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="loan_amount_lkr"
@@ -1484,7 +1509,7 @@ export default function NewBusinessForm({
                           value={formData.loan_amount_lkr} 
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 200,000"
+                          placeholder={ts.fields.loan_amount_lkr.placeholder}
                         />
                       )
                     })}
@@ -1493,10 +1518,10 @@ export default function NewBusinessForm({
                   {/* Monthly Budget */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Expected Monthly Operating Budget (LKR)',
+                      label: ts.fields.monthly_budget_lkr.label,
                       name: 'monthly_budget_lkr',
                       isRequired: true,
-                      helperText: 'Monthly expenditure (rent, payroll, utilities, inventory replenishment).',
+                      helperText: ts.fields.monthly_budget_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="monthly_budget_lkr"
@@ -1504,7 +1529,7 @@ export default function NewBusinessForm({
                           value={formData.monthly_budget_lkr} 
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 150,000"
+                          placeholder={ts.fields.monthly_budget_lkr.placeholder}
                         />
                       )
                     })}
@@ -1513,9 +1538,9 @@ export default function NewBusinessForm({
                   {/* Initial Inventory Investment */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Initial Inventory Investment (LKR)',
+                      label: ts.fields.initial_inventory_cost_lkr.label,
                       name: 'initial_inventory_cost_lkr',
-                      helperText: 'Upfront opening stock or raw material expenditure.',
+                      helperText: ts.fields.initial_inventory_cost_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="initial_inventory_cost_lkr"
@@ -1523,7 +1548,7 @@ export default function NewBusinessForm({
                           value={formData.initial_inventory_cost_lkr} 
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 200,000"
+                          placeholder={ts.fields.initial_inventory_cost_lkr.placeholder}
                         />
                       )
                     })}
@@ -1531,16 +1556,16 @@ export default function NewBusinessForm({
 
                   {/* SECTION 2: DAILY PATRON THROUGHPUT & PRICING */}
                   <div className="wizard-col-full wizard-section-label" style={{ color: '#38bdf8' }}>
-                    <span>DAILY PATRON THROUGHPUT & PRICING</span>
+                    <span>{ts.sections.s2Demand}</span>
                   </div>
 
                   {/* Average Customer Spend per Visit */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Average Customer Spend per Visit (LKR)',
+                      label: ts.fields.expected_price_lkr.label,
                       name: 'expected_price_lkr',
                       isRequired: true,
-                      helperText: 'Average bill / transaction amount per customer visit.',
+                      helperText: ts.fields.expected_price_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="expected_price_lkr"
@@ -1548,7 +1573,7 @@ export default function NewBusinessForm({
                           value={formData.expected_price_lkr} 
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 450"
+                          placeholder={ts.fields.expected_price_lkr.placeholder}
                         />
                       )
                     })}
@@ -1557,10 +1582,10 @@ export default function NewBusinessForm({
                   {/* Expected Customers / Day */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Expected Customers / Day',
+                      label: ts.fields.expected_customers_per_day.label,
                       name: 'expected_customers_per_day',
                       isRequired: true,
-                      helperText: 'Projected daily paying patrons under steady operations.',
+                      helperText: ts.fields.expected_customers_per_day.helper,
                       children: (
                         <NumberStepperInput
                           id="expected_customers_per_day"
@@ -1568,9 +1593,9 @@ export default function NewBusinessForm({
                           value={formData.expected_customers_per_day} 
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          unit="patrons / day"
+                          unit={tc.units.patronsPerDay}
                           min={1}
-                          placeholder="e.g. 50"
+                          placeholder={ts.fields.expected_customers_per_day.placeholder}
                         />
                       )
                     })}
@@ -1579,16 +1604,16 @@ export default function NewBusinessForm({
                   {/* Market Competition Level (Segmented Control with colored dots) */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Market Competition Level',
+                      label: ts.fields.competition_level.label,
                       name: 'competition_level',
                       isRequired: true,
                       isCustom: true,
-                      helperText: 'Density of rival commercial operations in your catchment.',
+                      helperText: ts.fields.competition_level.helper,
                       children: (
                         <SegmentedPills
                           name="competition_level"
                           value={formData.competition_level}
-                          options={COMPETITION_LEVEL_OPTIONS}
+                          options={localizedCompetitionOptions}
                           onChange={handleChange}
                           onBlur={handleBlur}
                         />
@@ -1599,11 +1624,11 @@ export default function NewBusinessForm({
                   {/* Customer Demand Score (1-100) */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Customer Demand Score (1-100)',
+                      label: ts.fields.customer_demand_score.label,
                       name: 'customer_demand_score',
                       isRequired: true,
                       isCustom: true,
-                      helperText: 'Local market appetite (e.g. 20 = modest, 50 = steady, 80+ = high).',
+                      helperText: ts.fields.customer_demand_score.helper,
                       children: (
                         <ScoreSliderInput
                           id="customer_demand_score"
@@ -1622,16 +1647,16 @@ export default function NewBusinessForm({
 
                   {/* SECTION 3: TEAM READINESS & EXPERIENCE */}
                   <div className="wizard-col-full wizard-section-label" style={{ color: '#c084fc' }}>
-                    <span>TEAM READINESS & EXPERIENCE</span>
+                    <span>{ts.sections.s2Team}</span>
                   </div>
 
                   {/* Relevant Experience (Years) */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Relevant Experience (Years)',
+                      label: ts.fields.entrepreneur_experience_years.label,
                       name: 'entrepreneur_experience_years',
                       isRequired: true,
-                      helperText: 'Practical background managing similar business operations.',
+                      helperText: ts.fields.entrepreneur_experience_years.helper,
                       children: (
                         <NumberStepperInput
                           id="entrepreneur_experience_years"
@@ -1639,10 +1664,10 @@ export default function NewBusinessForm({
                           value={formData.entrepreneur_experience_years} 
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          unit="years"
+                          unit={tc.units.years}
                           min={0}
                           max={50}
-                          placeholder="e.g. 3"
+                          placeholder={ts.fields.entrepreneur_experience_years.placeholder}
                         />
                       )
                     })}
@@ -1651,10 +1676,10 @@ export default function NewBusinessForm({
                   {/* Available Initial Staff Count */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Available Initial Staff Count',
+                      label: ts.fields.available_staff_count.label,
                       name: 'available_staff_count',
                       isRequired: true,
-                      helperText: 'Active team members ready for operational launch.',
+                      helperText: ts.fields.available_staff_count.helper,
                       children: (
                         <NumberStepperInput
                           id="available_staff_count"
@@ -1662,10 +1687,10 @@ export default function NewBusinessForm({
                           value={formData.available_staff_count} 
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          unit="staff"
+                          unit={tc.units.staff}
                           min={0}
                           max={50}
-                          placeholder="e.g. 2"
+                          placeholder={ts.fields.available_staff_count.placeholder}
                         />
                       )
                     })}
@@ -1673,13 +1698,13 @@ export default function NewBusinessForm({
 
                   {/* SECTION 4: OPERATIONAL READINESS RATINGS (1-5) */}
                   <div className="wizard-col-full wizard-section-label" style={{ color: '#fbbf24' }}>
-                    <span>OPERATIONAL READINESS RATINGS (1-5)</span>
+                    <span>{ts.sections.s2Ratings}</span>
                   </div>
 
                   {/* Location Suitability */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Location Suitability (1-5)',
+                      label: ts.fields.location_suitability_score.label,
                       name: 'location_suitability_score',
                       isRequired: true,
                       isCustom: true,
@@ -1689,7 +1714,7 @@ export default function NewBusinessForm({
                           value={formData.location_suitability_score}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          descriptors={LOCATION_SUITABILITY_DESCRIPTORS}
+                          descriptors={tc.descriptors.locationSuitability}
                         />
                       )
                     })}
@@ -1698,7 +1723,7 @@ export default function NewBusinessForm({
                   {/* Available Equipment */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Available Equipment (1-5)',
+                      label: ts.fields.available_equipment_score.label,
                       name: 'available_equipment_score',
                       isRequired: true,
                       isCustom: true,
@@ -1708,7 +1733,7 @@ export default function NewBusinessForm({
                           value={formData.available_equipment_score}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          descriptors={AVAILABLE_EQUIPMENT_DESCRIPTORS}
+                          descriptors={tc.descriptors.availableEquipment}
                         />
                       )
                     })}
@@ -1717,7 +1742,7 @@ export default function NewBusinessForm({
                   {/* Required Equipment */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Required Equipment (1-5)',
+                      label: ts.fields.required_equipment_score.label,
                       name: 'required_equipment_score',
                       isRequired: true,
                       isCustom: true,
@@ -1727,7 +1752,7 @@ export default function NewBusinessForm({
                           value={formData.required_equipment_score}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          descriptors={REQUIRED_EQUIPMENT_DESCRIPTORS}
+                          descriptors={tc.descriptors.requiredEquipment}
                         />
                       )
                     })}
@@ -1736,7 +1761,7 @@ export default function NewBusinessForm({
                   {/* Supplier Availability */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Supplier Availability (1-5)',
+                      label: ts.fields.supplier_availability_score.label,
                       name: 'supplier_availability_score',
                       isRequired: true,
                       isCustom: true,
@@ -1746,7 +1771,7 @@ export default function NewBusinessForm({
                           value={formData.supplier_availability_score}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          descriptors={SUPPLIER_AVAILABILITY_DESCRIPTORS}
+                          descriptors={tc.descriptors.supplierAvailability}
                         />
                       )
                     })}
@@ -1760,7 +1785,7 @@ export default function NewBusinessForm({
                   <div className="modal-section-header first-section wizard-col-full">
                     <div className="modal-section-title-wrap" style={{ color: 'var(--accent-teal)' }}>
                       <FileText size={16} />
-                      <span>STRATEGY NARRATIVE & DIFFERENTIATION (OPTIONAL)</span>
+                      <span>{ts.sections.s3Narrative}</span>
                     </div>
                     <div className="modal-section-line" />
                   </div>
@@ -1785,7 +1810,7 @@ export default function NewBusinessForm({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                         <Sparkles size={16} className="text-sky-400" />
                         <span style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
-                          Prefer describing your business idea in natural English or Sinhala?
+                          {tc.preferAiBanner}
                         </span>
                       </div>
                       <button
@@ -1801,22 +1826,22 @@ export default function NewBusinessForm({
                           background: 'rgba(56, 189, 248, 0.1)',
                         }}
                       >
-                        Use AI Assistant
+                        {tc.useAiAssistant}
                       </button>
                     </div>
                   )}
 
                   <p className="wizard-col-full" style={{ color: '#94a3b8', fontSize: '0.82rem', marginBottom: '0.25rem', lineHeight: '1.5' }}>
-                    The fields below are optional, but will be synthesized directly into your generated Strategic Business Plan recommendation and PDF report.
+                    {ts.step3Intro}
                   </p>
 
                   {/* Marketing Strategy */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Marketing & Customer Acquisition Strategy',
+                      label: ts.fields.marketing_details.label,
                       name: 'marketing_details',
                       isCustom: true,
-                      helperText: 'Promotion channels, launch campaigns, customer loyalty initiatives.',
+                      helperText: ts.fields.marketing_details.helper,
                       children: (
                         <NarrativeTextarea
                           id="marketing_details"
@@ -1825,12 +1850,8 @@ export default function NewBusinessForm({
                           onChange={handleChange}
                           onBlur={handleBlur}
                           rows={3}
-                          placeholder="e.g. Local neighborhood flyers, WhatsApp group ordering, promotional introductory discount bundles..."
-                          examples={[
-                            'WhatsApp customer order group',
-                            'Doorstep flyer drops in 2km radius',
-                            'Introductory 15% discount for first 100 patrons'
-                          ]}
+                          placeholder={ts.fields.marketing_details.placeholder}
+                          examples={ts.fields.marketing_details.examples}
                         />
                       )
                     })}
@@ -1839,10 +1860,10 @@ export default function NewBusinessForm({
                   {/* Competitor Context */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Competitor Context & Positioning',
+                      label: ts.fields.competitor_information.label,
                       name: 'competitor_information',
                       isCustom: true,
-                      helperText: 'Existing nearby alternatives and how your venture will stand out.',
+                      helperText: ts.fields.competitor_information.helper,
                       children: (
                         <NarrativeTextarea
                           id="competitor_information"
@@ -1851,12 +1872,8 @@ export default function NewBusinessForm({
                           onChange={handleChange}
                           onBlur={handleBlur}
                           rows={3}
-                          placeholder="e.g. 2 traditional stores nearby; we differentiate via extended opening hours and curated fresh groceries..."
-                          examples={[
-                            '2 traditional stores with limited hours',
-                            'Extended hours till 10:30 PM & weekend supply',
-                            'Premium curated fresh farm produce'
-                          ]}
+                          placeholder={ts.fields.competitor_information.placeholder}
+                          examples={ts.fields.competitor_information.examples}
                         />
                       )
                     })}
@@ -1865,10 +1882,10 @@ export default function NewBusinessForm({
                   {/* Financial Outlook */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Financial Outlook & Working Capital Strategy',
+                      label: ts.fields.financial_overview.label,
                       name: 'financial_overview',
                       isCustom: true,
-                      helperText: 'Cash reserve buffer strategy, reinvestment, and cost discipline.',
+                      helperText: ts.fields.financial_overview.helper,
                       children: (
                         <NarrativeTextarea
                           id="financial_overview"
@@ -1877,12 +1894,8 @@ export default function NewBusinessForm({
                           onChange={handleChange}
                           onBlur={handleBlur}
                           rows={3}
-                          placeholder="e.g. Maintaining 3 months working capital reserve, reinvesting opening profits into inventory expansion..."
-                          examples={[
-                            'Maintain 3 months cash buffer reserve',
-                            'Reinvest 70% of initial profits into stock',
-                            'Negotiate 30-day supplier credit terms'
-                          ]}
+                          placeholder={ts.fields.financial_overview.placeholder}
+                          examples={ts.fields.financial_overview.examples}
                         />
                       )
                     })}
@@ -1896,7 +1909,7 @@ export default function NewBusinessForm({
               {/* Footer Left: Step Counter & Required Fields Hint */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>
-                  Step {currentStep} of 3
+                  {tc.stepOf(currentStep, 3)}
                 </span>
 
                 <span style={{ color: 'rgba(255, 255, 255, 0.15)' }}>•</span>
@@ -1906,12 +1919,12 @@ export default function NewBusinessForm({
                   remainingCountStep1 > 0 ? (
                     <span style={{ fontSize: '0.78rem', color: '#fbbf24', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#fbbf24' }} />
-                      {remainingCountStep1} required {remainingCountStep1 === 1 ? 'field' : 'fields'} left
+                      {tc.requiredLeft(remainingCountStep1)}
                     </span>
                   ) : (
                     <span style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       <Check size={13} />
-                      All required fields complete
+                      {tc.allRequiredComplete}
                     </span>
                   )
                 )}
@@ -1920,19 +1933,19 @@ export default function NewBusinessForm({
                   remainingCountStep2 > 0 ? (
                     <span style={{ fontSize: '0.78rem', color: '#fbbf24', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#fbbf24' }} />
-                      {remainingCountStep2} required {remainingCountStep2 === 1 ? 'field' : 'fields'} left
+                      {tc.requiredLeft(remainingCountStep2)}
                     </span>
                   ) : (
                     <span style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       <Check size={13} />
-                      All required fields complete
+                      {tc.allRequiredComplete}
                     </span>
                   )
                 )}
 
                 {currentStep === 3 && (
                   <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 500 }}>
-                    All fields optional
+                    {tc.allFieldsOptional}
                   </span>
                 )}
               </div>
@@ -1947,7 +1960,7 @@ export default function NewBusinessForm({
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', padding: '0.55rem 1rem' }}
                   >
                     <ArrowLeft size={15} />
-                    <span>Back</span>
+                    <span>{tc.back}</span>
                   </button>
                 ) : onBack ? (
                   <button
@@ -1957,7 +1970,7 @@ export default function NewBusinessForm({
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', padding: '0.55rem 0.95rem' }}
                   >
                     <RotateCcw size={14} />
-                    <span>Back to Dashboard</span>
+                    <span>{tc.backToDashboard}</span>
                   </button>
                 ) : null}
 
@@ -1968,7 +1981,7 @@ export default function NewBusinessForm({
                     className="btn btn-primary"
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.65rem 1.25rem' }}
                   >
-                    <span>Continue</span>
+                    <span>{tc.continueBtn}</span>
                     <ArrowRight size={15} />
                   </button>
                 )}
@@ -1980,7 +1993,7 @@ export default function NewBusinessForm({
                     className="btn btn-primary"
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.65rem 1.25rem' }}
                   >
-                    <span>Continue</span>
+                    <span>{tc.continueBtn}</span>
                     <ArrowRight size={15} />
                   </button>
                 )}
@@ -1995,12 +2008,12 @@ export default function NewBusinessForm({
                     {loading ? (
                       <>
                         <Loader2 size={16} className="spin" />
-                        <span>Evaluating Startup...</span>
+                        <span>{ts.submittingLabel}</span>
                       </>
                     ) : (
                       <>
                         <Rocket size={16} />
-                        <span>Evaluate Feasibility</span>
+                        <span>{ts.submitLabel}</span>
                       </>
                     )}
                   </button>

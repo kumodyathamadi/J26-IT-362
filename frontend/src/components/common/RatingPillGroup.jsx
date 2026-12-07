@@ -1,4 +1,6 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
+import { getFormText } from '../../utils/formI18n';
 
 /**
  * RatingPillGroup
@@ -13,6 +15,8 @@ export default function RatingPillGroup({
   descriptors = {},
   disabled = false,
 }) {
+  const { lang } = useLanguage();
+  const t = getFormText(lang).common;
   const currentVal = value !== '' && value !== null && value !== undefined ? Number(value) : null;
 
   const handleSelect = (rating) => {
@@ -70,7 +74,7 @@ export default function RatingPillGroup({
 
       {activeDescriptor && (
         <div className="rating-pill-descriptor">
-          <span className="rating-pill-level-prefix">Level {currentVal}:</span>
+          <span className="rating-pill-level-prefix">{t.levelPrefix} {currentVal}:</span>
           <span>{activeDescriptor}</span>
         </div>
       )}

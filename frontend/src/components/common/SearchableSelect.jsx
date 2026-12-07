@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, Check, X, Sparkles, AlertCircle, Info, MapPin } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { getFormText } from '../../utils/formI18n';
 
 /**
  * SearchableSelect
@@ -18,6 +20,8 @@ export default function SearchableSelect({
   error,
   isAi = false,
 }) {
+  const { lang } = useLanguage();
+  const t = getFormText(lang).common;
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -36,8 +40,9 @@ export default function SearchableSelect({
     const term = searchTerm.toLowerCase().trim();
     if (!term) return true;
     const l = opt.label.toLowerCase();
-    if (l.includes(term)) return true;
-    if ((term.includes('kalut') || term.includes('kaluth')) && (l.includes('kalut') || l.includes('kaluth'))) {
+    const v = String(opt.value || '').toLowerCase();
+    if (l.includes(term) || v.includes(term)) return true;
+    if ((term.includes('kalut') || term.includes('kaluth')) && (l.includes('kalut') || l.includes('kaluth') || v.includes('kalut'))) {
       return true;
     }
     return false;
@@ -174,7 +179,7 @@ export default function SearchableSelect({
           {isAi && (
             <span className="floating-field-ai-badge" title="Populated automatically by AI">
               <Sparkles size={10} />
-              <span>AI-filled</span>
+              <span>{t.aiFilled}</span>
             </span>
           )}
         </div>
@@ -229,7 +234,7 @@ export default function SearchableSelect({
                   display: 'flex',
                   alignItems: 'center',
                 }}
-                title="Clear selection"
+                title={t.clearSelection}
               >
                 <X size={14} />
               </button>
@@ -274,7 +279,7 @@ export default function SearchableSelect({
           >
             {filteredOptions.length === 0 ? (
               <div style={{ padding: '0.75rem', textAlign: 'center', color: '#64748b', fontSize: '0.8rem' }}>
-                No matching districts found
+                {t.noMatchingDistricts}
               </div>
             ) : (
               filteredOptions.map((opt, idx) => {

@@ -25,6 +25,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
     password_hash: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     full_name: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    role: Mapped[str] = mapped_column(String, default="user", nullable=False)
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     business_profiles: Mapped[List["BusinessProfile"]] = relationship("BusinessProfile", back_populates="owner")
@@ -78,6 +79,10 @@ class AnalysisRecord(Base):
     
     created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
     is_deleted: Mapped[Optional[bool]] = mapped_column(Boolean, default=False, nullable=True, index=True)
+    review_status: Mapped[Optional[str]] = mapped_column(String, default="pending", nullable=True, index=True)
+    review_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    reviewed_by: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
     business_profile: Mapped[Optional["BusinessProfile"]] = relationship("BusinessProfile", back_populates="analysis_records")
 

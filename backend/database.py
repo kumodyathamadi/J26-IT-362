@@ -62,8 +62,13 @@ if active_db_url.startswith("sqlite"):
         "ALTER TABLE analysis_records ADD COLUMN original_business_description TEXT",
         "ALTER TABLE analysis_records ADD COLUMN extraction_metadata TEXT",
         "ALTER TABLE users ADD COLUMN password_hash VARCHAR",
+        "ALTER TABLE users ADD COLUMN role VARCHAR DEFAULT 'user'",
         "ALTER TABLE analysis_records ADD COLUMN user_id VARCHAR",
         "ALTER TABLE analysis_records ADD COLUMN is_deleted BOOLEAN DEFAULT 0",
+        "ALTER TABLE analysis_records ADD COLUMN review_status VARCHAR DEFAULT 'pending'",
+        "ALTER TABLE analysis_records ADD COLUMN review_notes TEXT",
+        "ALTER TABLE analysis_records ADD COLUMN reviewed_by VARCHAR",
+        "ALTER TABLE analysis_records ADD COLUMN reviewed_at DATETIME",
         "ALTER TABLE analysis_audit_logs ADD COLUMN business_name VARCHAR"
     ]:
         try:

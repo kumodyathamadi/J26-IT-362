@@ -33,7 +33,10 @@ import SegmentedPills from './common/SegmentedPills';
 import NarrativeTextarea from './common/NarrativeTextarea';
 import ScoreSliderInput from './common/ScoreSliderInput';
 import CompactModelCards from './common/CompactModelCards';
+import FormLanguageToggle from './common/FormLanguageToggle';
 import { useFormDraft } from '../utils/useFormDraft';
+import { useLanguage } from '../context/LanguageContext';
+import { getFormText } from '../utils/formI18n';
 
 const SRI_LANKA_DISTRICTS = [
   'Colombo',
@@ -251,6 +254,34 @@ export default function ExistingBusinessGrowthForm({
   onFormChange,
   stageBadge
 }) {
+  const { lang } = useLanguage();
+  const ft = getFormText(lang);
+  const tc = ft.common;
+  const tg = ft.growth;
+
+  const localizedDistrictOptions = useMemo(
+    () => SRI_LANKA_DISTRICTS.map((d) => ({ value: d, label: tc.districts[d] || d })),
+    [tc]
+  );
+
+  const localizedCategoryOptions = useMemo(
+    () => GROWTH_CATEGORY_OPTIONS.map((opt) => ({
+      ...opt,
+      label: tg.categories[opt.value]?.label || opt.label,
+      subtitle: tg.categories[opt.value]?.subtitle || opt.subtitle,
+    })),
+    [tg]
+  );
+
+  const localizedCompetitionOptions = useMemo(
+    () => COMPETITION_LEVEL_OPTIONS.map((opt) => ({
+      ...opt,
+      label: tc.competition[opt.value]?.label || opt.label,
+      subtitle: tc.competition[opt.value]?.subtitle || opt.subtitle,
+    })),
+    [tc]
+  );
+
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState(() => {
     const merged = { ...EMPTY_GROWTH_STATE };
@@ -508,9 +539,9 @@ export default function ExistingBusinessGrowthForm({
     const isMissing = isFieldMissing(val);
 
     if (isMissing) {
-      const label = FIELD_HUMAN_LABELS[key];
+      const label = tg.humanLabels[key] || FIELD_HUMAN_LABELS[key];
       if (label) {
-        return `Please provide ${label}.`;
+        return tc.errors.required(label);
       }
       return null;
     }
@@ -520,174 +551,174 @@ export default function ExistingBusinessGrowthForm({
     // Business Name Length Check
     if (key === 'business_name' && typeof val === 'string' && val.trim().length > 0) {
       if (val.trim().length < 2) {
-        return 'Business Name must be at least 2 characters.';
+        return tc.errors.businessNameMin;
       }
       if (val.trim().length > 60) {
-        return 'Business Name cannot exceed 60 characters.';
+        return tc.errors.businessNameMax;
       }
     }
 
     // Expansion Capital Available: LKR 10,000 to 100,000,000
     if (key === 'available_capital_lkr') {
       if (num < 10000) {
-        return 'Expansion Capital must be at least LKR 10,000 for a viable project.';
+        return tg.errors.capitalMin;
       }
       if (num > 100000000) {
-        return 'Expansion Capital cannot exceed LKR 100,000,000 (100 Million) for an SME. Please enter a realistic amount.';
+        return tg.errors.capitalMax;
       }
     }
 
     // Loan Amount: Up to LKR 75,000,000
     if (key === 'loan_amount_lkr') {
       if (num < 0) {
-        return 'Loan amount cannot be negative.';
+        return tc.errors.loanNegative;
       }
       if (num > 75000000) {
-        return 'Loan amount exceeds maximum SME credit threshold (LKR 75 Million).';
+        return tc.errors.loanMax;
       }
     }
 
     // Additional Monthly Operating Budget: LKR 5,000 to 50,000,000
     if (key === 'monthly_budget_lkr') {
       if (num < 5000) {
-        return 'Additional Monthly Operating Budget must be at least LKR 5,000.';
+        return tg.errors.budgetMin;
       }
       if (num > 50000000) {
-        return 'Additional Monthly Operating Budget cannot exceed LKR 50,000,000 (50 Million).';
+        return tg.errors.budgetMax;
       }
     }
 
     // Initial Inventory Cost: Up to LKR 60,000,000
     if (key === 'initial_inventory_cost_lkr') {
       if (num < 0) {
-        return 'Initial Inventory Cost cannot be negative.';
+        return tc.errors.inventoryNegative;
       }
       if (num > 60000000) {
-        return 'Initial Inventory Cost cannot exceed LKR 60,000,000.';
+        return tc.errors.inventoryMax;
       }
     }
 
     // Expected Customer Spend / Unit Price: LKR 10 to 250,000
     if (key === 'expected_price_lkr') {
       if (num < 10) {
-        return 'Average Customer Spend per Visit must be at least LKR 10.';
+        return tc.errors.priceMin;
       }
       if (num > 250000) {
-        return 'Average Customer Spend cannot exceed LKR 250,000 for retail SME transactions.';
+        return tc.errors.priceMax;
       }
     }
 
     // Expected Customers per Day: 1 to 2,500
     if (key === 'expected_customers_per_day') {
       if (num < 1) {
-        return 'Expected Additional Customers / Day must be at least 1.';
+        return tg.errors.customersMin;
       }
       if (num > 2500) {
-        return 'Expected Additional Customers / Day cannot exceed 2,500 for a single retail SME storefront.';
+        return tg.errors.customersMax;
       }
     }
 
     // Customer Demand Score: 1 to 100
     if (key === 'customer_demand_score' && (num < 1 || num > 100)) {
-      return 'Target Market Demand Score must be between 1 and 100.';
+      return tc.errors.demandRange;
     }
 
     // Operating Days per Month: 10 to 31
     if (key === 'expected_operating_days_per_month' && (num < 10 || num > 31)) {
-      return 'Operating Days per Month must be between 10 and 31 days.';
+      return tc.errors.operatingDaysRange;
     }
 
     // Entrepreneur Experience: 0 to 60 years
     if (key === 'entrepreneur_experience_years') {
       if (num < 0) {
-        return 'Operating Experience cannot be negative.';
+        return tg.errors.expNegative;
       }
       if (num > 60) {
-        return 'Operating Experience cannot exceed 60 years.';
+        return tg.errors.expMax;
       }
     }
 
     // Staff Count: 0 to 100 staff
     if (key === 'available_staff_count') {
       if (num < 0) {
-        return 'Total Staff Post-Expansion cannot be negative.';
+        return tg.errors.staffNegative;
       }
       if (num > 100) {
-        return 'Total Staff Post-Expansion cannot exceed 100 for an SME.';
+        return tg.errors.staffMax;
       }
     }
 
     if (key === 'required_staff_count') {
       if (num < 0) {
-        return 'Required Staff Count cannot be negative.';
+        return tg.errors.requiredStaffNegative;
       }
       if (num > 100) {
-        return 'Required Staff Count cannot exceed 100.';
+        return tg.errors.requiredStaffMax;
       }
     }
 
     // Step 3 Optional Growth Fields (Checked if provided)
     if (key === 'current_monthly_revenue_lkr') {
       if (num < 0) {
-        return 'Current Monthly Revenue cannot be negative.';
+        return tg.errors.revenueNegative;
       }
       if (num > 100000000) {
-        return 'Current Monthly Revenue cannot exceed LKR 100,000,000 (100 Million) for an SME.';
+        return tg.errors.revenueMax;
       }
     }
 
     if (key === 'current_monthly_net_profit_lkr') {
       if (num < -20000000) {
-        return 'Monthly operating loss cannot exceed LKR 20,000,000.';
+        return tg.errors.profitMin;
       }
       if (num > 40000000) {
-        return 'Monthly net profit cannot exceed LKR 40,000,000 for an SME.';
+        return tg.errors.profitMax;
       }
       const rev = Number(formData.current_monthly_revenue_lkr);
       if (!isFieldMissing(formData.current_monthly_revenue_lkr) && rev > 0 && num > rev) {
-        return 'Monthly net profit cannot exceed total monthly revenue.';
+        return tg.errors.profitExceedsRevenue;
       }
     }
 
     if (key === 'existing_monthly_debt_obligations_lkr') {
       if (num < 0) {
-        return 'Monthly Debt Obligations cannot be negative.';
+        return tg.errors.debtNegative;
       }
       if (num > 20000000) {
-        return 'Monthly Debt Obligations cannot exceed LKR 20,000,000.';
+        return tg.errors.debtMax;
       }
     }
 
     if (key === 'business_age_years') {
       if (num < 0) {
-        return 'Business Operating Age cannot be negative.';
+        return tg.errors.ageNegative;
       }
       if (num > 80) {
-        return 'Business Operating Age cannot exceed 80 years.';
+        return tg.errors.ageMax;
       }
     }
 
     if (key === 'expansion_capex_lkr') {
       if (num < 0) {
-        return 'Expansion CapEx cannot be negative.';
+        return tg.errors.capexNegative;
       }
       if (num > 100000000) {
-        return 'Expansion CapEx cannot exceed LKR 100,000,000 (100 Million).';
+        return tg.errors.capexMax;
       }
     }
 
     if (key === 'target_payback_months') {
       if (num < 1) {
-        return 'Target Payback Period must be at least 1 month.';
+        return tg.errors.paybackMin;
       }
       if (num > 120) {
-        return 'Target Payback Period cannot exceed 120 months (10 years).';
+        return tg.errors.paybackMax;
       }
     }
 
     if (key === 'current_capacity_utilization_pct') {
       if (num < 0 || num > 100) {
-        return 'Capacity Utilization must be between 0% and 100%.';
+        return tg.errors.capacityRange;
       }
     }
 
@@ -697,13 +728,13 @@ export default function ExistingBusinessGrowthForm({
   // Remaining required fields counters
   const missingStep1Keys = useMemo(
     () => REQUIRED_SECTION_1_KEYS.filter((k) => !!getFieldError(k)),
-    [formData]
+    [formData, lang]
   );
   const remainingCountStep1 = missingStep1Keys.length;
 
   const missingStep2Keys = useMemo(
     () => REQUIRED_SECTION_2_KEYS.filter((k) => !!getFieldError(k)),
-    [formData]
+    [formData, lang]
   );
   const remainingCountStep2 = missingStep2Keys.length;
 
@@ -716,8 +747,8 @@ export default function ExistingBusinessGrowthForm({
       if (missingStep1Keys.length === 1) {
         setValidationError(getFieldError(missingStep1Keys[0]));
       } else {
-        const labels = missingStep1Keys.map((k) => FIELD_HUMAN_LABELS[k] || k).join(', ');
-        setValidationError(`Please complete required fields: ${labels}.`);
+        const labels = missingStep1Keys.map((k) => tg.humanLabels[k] || FIELD_HUMAN_LABELS[k] || k).join(', ');
+        setValidationError(tc.pleaseCompleteFields(labels));
       }
       focusFirstInvalidField(missingStep1Keys);
       return;
@@ -739,8 +770,8 @@ export default function ExistingBusinessGrowthForm({
       if (missingStep2Keys.length === 1) {
         setValidationError(getFieldError(missingStep2Keys[0]));
       } else {
-        const labels = missingStep2Keys.map((k) => FIELD_HUMAN_LABELS[k] || k).join(', ');
-        setValidationError(`Please complete required fields: ${labels}.`);
+        const labels = missingStep2Keys.map((k) => tg.humanLabels[k] || FIELD_HUMAN_LABELS[k] || k).join(', ');
+        setValidationError(tc.pleaseCompleteFields(labels));
       }
       focusFirstInvalidField(missingStep2Keys);
       return;
@@ -794,8 +825,8 @@ export default function ExistingBusinessGrowthForm({
       const touchedUpdates = {};
       missingStep1Keys.forEach((k) => { touchedUpdates[k] = true; });
       setTouched((prev) => ({ ...prev, ...touchedUpdates }));
-      const labels = missingStep1Keys.map((k) => FIELD_HUMAN_LABELS[k] || k).join(', ');
-      setValidationError(`Please complete required fields in Section 1: ${labels}.`);
+      const labels = missingStep1Keys.map((k) => tg.humanLabels[k] || FIELD_HUMAN_LABELS[k] || k).join(', ');
+      setValidationError(tc.pleaseCompleteStep1(labels));
       focusFirstInvalidField(missingStep1Keys);
       return;
     }
@@ -805,8 +836,8 @@ export default function ExistingBusinessGrowthForm({
       const touchedUpdates = {};
       missingStep2Keys.forEach((k) => { touchedUpdates[k] = true; });
       setTouched((prev) => ({ ...prev, ...touchedUpdates }));
-      const labels = missingStep2Keys.map((k) => FIELD_HUMAN_LABELS[k] || k).join(', ');
-      setValidationError(`Please complete required fields in Section 2: ${labels}.`);
+      const labels = missingStep2Keys.map((k) => tg.humanLabels[k] || FIELD_HUMAN_LABELS[k] || k).join(', ');
+      setValidationError(tc.pleaseCompleteStep2(labels));
       focusFirstInvalidField(missingStep2Keys);
       return;
     }
@@ -958,11 +989,11 @@ export default function ExistingBusinessGrowthForm({
 
   // Derived Province for read-only preview
   const distKey = (formData.district || '').trim().toLowerCase();
-  const derivedProvinceDisplay = DISTRICT_TO_PROVINCE[distKey] 
-    ? `${DISTRICT_TO_PROVINCE[distKey]} Province` 
-    : formData.district 
-    ? 'Auto-derived' 
-    : 'Select a district first';
+  const derivedProvinceDisplay = DISTRICT_TO_PROVINCE[distKey]
+    ? (lang === 'si' ? tc.provinceWestern : `${DISTRICT_TO_PROVINCE[distKey]} ${tc.provinceSuffix}`)
+    : formData.district
+    ? tc.autoDerived
+    : tc.autoFilledPending;
 
   const renderFloatingField = ({
     label,
@@ -995,7 +1026,7 @@ export default function ExistingBusinessGrowthForm({
             {isAi && (
               <span className="floating-field-ai-badge" title="Populated automatically by AI">
                 <Sparkles size={10} />
-                <span>AI-filled</span>
+                <span>{tc.aiFilled}</span>
               </span>
             )}
           </div>
@@ -1033,7 +1064,7 @@ export default function ExistingBusinessGrowthForm({
             {isAi && (
               <span className="floating-field-ai-badge" title="Populated automatically by AI">
                 <Sparkles size={10} />
-                <span>AI-filled</span>
+                <span>{tc.aiFilled}</span>
               </span>
             )}
           </div>
@@ -1093,37 +1124,39 @@ export default function ExistingBusinessGrowthForm({
                   type="button"
                   onClick={() => requestClose(true)}
                   className="fullscreen-back-btn"
-                  title="Return to Dashboard"
+                  title={tc.backToDashboard}
                   id="modal-btn-back"
                 >
                   <ArrowLeft size={14} />
-                  <span>Back to Dashboard</span>
+                  <span>{tc.backToDashboard}</span>
                 </button>
               ) : currentStep > 1 ? (
                 <button
                   type="button"
                   onClick={() => handlePrevStep(currentStep - 1)}
                   className="fullscreen-back-btn"
-                  title="Return to previous section"
+                  title={tc.backToSection(currentStep - 1)}
                   id="modal-btn-step-back"
                 >
                   <ArrowLeft size={14} />
-                  <span>Back to Section {currentStep - 1}</span>
+                  <span>{tc.backToSection(currentStep - 1)}</span>
                 </button>
               ) : <div />}
 
-              {/* Header Right: Draft Indicator + Close (X) */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              {/* Header Right: Language Toggle + Draft Indicator + Close (X) */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <FormLanguageToggle />
+
                 {saveStatus === 'saved' && (
-                  <span className="draft-saved-pill" title="Changes auto-saved to your browser">
+                  <span className="draft-saved-pill">
                     <Check size={11} />
-                    <span>Draft saved ✓</span>
+                    <span>{tc.draftSaved} ✓</span>
                   </span>
                 )}
                 {saveStatus === 'saving' && (
                   <span className="draft-saving-pill">
                     <Loader2 size={11} className="spin" />
-                    <span>Saving...</span>
+                    <span>{tc.saving}</span>
                   </span>
                 )}
 
@@ -1132,7 +1165,7 @@ export default function ExistingBusinessGrowthForm({
                     type="button"
                     onClick={() => requestClose(false)}
                     className="modal-close-icon-btn"
-                    title="Close Form (Esc)"
+                    title={tc.closeFormTitle}
                     id="modal-btn-close"
                   >
                     <X size={18} />
@@ -1154,24 +1187,20 @@ export default function ExistingBusinessGrowthForm({
                   gap: '0.35rem'
                 }}
               >
-                <TrendingUp size={12} /> Strategic Business Growth & Expansion Intake
+                <TrendingUp size={12} /> {tg.stageBadge}
               </span>
               <span className="intake-stage-dot" style={{ fontSize: '0.75rem', fontWeight: 600 }}>•</span>
               <span className="intake-step-hint" style={{ fontSize: '0.75rem', fontWeight: 600 }}>
-                Step {currentStep} of 3
+                {tc.stepOf(currentStep, 3)}
               </span>
             </div>
 
             <h2 id="modal-title" className="modal-title" style={{ marginTop: '0.4rem', fontSize: '1.3rem' }}>
-              {currentStep === 1 && '1. Enterprise Baseline & Expansion Focus'}
-              {currentStep === 2 && '2. Expansion Capital, Demand & Operational Capacity'}
-              {currentStep === 3 && '3. Baseline Performance & Investment Scope (Optional)'}
+              {tg.stepTitles[currentStep]}
             </h2>
 
             <p className="modal-subtitle" style={{ fontSize: '0.8rem', maxWidth: '640px', margin: '0 auto' }}>
-              {currentStep === 1 && 'Define your existing business identity, operating district, and proposed growth trajectory.'}
-              {currentStep === 2 && 'Detail the incremental capital, expected additional footfall, and operational resources for expansion.'}
-              {currentStep === 3 && 'Provide optional baseline revenue, net profit, and CapEx metrics for detailed payback analysis.'}
+              {tg.stepSubtitles[currentStep]}
             </p>
 
             {/* Stepper with click navigation */}
@@ -1180,12 +1209,11 @@ export default function ExistingBusinessGrowthForm({
                 className={`form-step-pill ${currentStep === 1 ? 'active' : currentStep > 1 ? 'completed' : ''}`}
                 onClick={() => handleStepClick(1)}
                 style={{ cursor: currentStep > 1 ? 'pointer' : 'default' }}
-                title="Jump to Step 1"
               >
                 <div className="form-step-number">
                   {currentStep > 1 ? <Check size={11} /> : '1'}
                 </div>
-                <span className="form-step-label">Expansion Focus</span>
+                <span className="form-step-label">{tg.stepperLabels[1]}</span>
               </div>
 
               <div className={`form-step-track ${currentStep > 1 ? 'filled' : ''}`} />
@@ -1194,12 +1222,11 @@ export default function ExistingBusinessGrowthForm({
                 className={`form-step-pill ${currentStep === 2 ? 'active' : currentStep > 2 ? 'completed' : ''}`}
                 onClick={() => handleStepClick(2)}
                 style={{ cursor: (currentStep > 2 || remainingCountStep1 === 0) ? 'pointer' : 'not-allowed' }}
-                title={remainingCountStep1 > 0 ? 'Complete Step 1 required fields first' : 'Jump to Step 2'}
               >
                 <div className="form-step-number">
                   {currentStep > 2 ? <Check size={11} /> : '2'}
                 </div>
-                <span className="form-step-label">Expansion Capital</span>
+                <span className="form-step-label">{tg.stepperLabels[2]}</span>
               </div>
 
               <div className={`form-step-track ${currentStep > 2 ? 'filled' : ''}`} />
@@ -1208,10 +1235,9 @@ export default function ExistingBusinessGrowthForm({
                 className={`form-step-pill ${currentStep === 3 ? 'active' : ''}`}
                 onClick={() => handleStepClick(3)}
                 style={{ cursor: (remainingCountStep1 === 0 && remainingCountStep2 === 0) ? 'pointer' : 'not-allowed' }}
-                title={(remainingCountStep1 > 0 || remainingCountStep2 > 0) ? 'Complete Step 1 & 2 required fields first' : 'Jump to Step 3'}
               >
                 <div className="form-step-number">3</div>
-                <span className="form-step-label">Baseline Metrics</span>
+                <span className="form-step-label">{tg.stepperLabels[3]}</span>
               </div>
             </div>
 
@@ -1221,7 +1247,7 @@ export default function ExistingBusinessGrowthForm({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#c084fc', fontSize: '0.8rem' }}>
                   <FileText size={15} className="text-purple-400" style={{ flexShrink: 0 }} />
                   <span>
-                    You have an unfinished draft from earlier.
+                    {tc.unfinishedDraft}
                   </span>
                 </div>
 
@@ -1241,7 +1267,7 @@ export default function ExistingBusinessGrowthForm({
                     onMouseEnter={(e) => e.target.style.color = '#f8fafc'}
                     onMouseLeave={(e) => e.target.style.color = '#94a3b8'}
                   >
-                    Start fresh
+                    {tc.startFresh}
                   </button>
                   <span style={{ color: 'rgba(192, 132, 252, 0.4)' }}>|</span>
                   <button
@@ -1257,7 +1283,7 @@ export default function ExistingBusinessGrowthForm({
                       borderRadius: '6px',
                     }}
                   >
-                    Resume
+                    {tc.resume}
                   </button>
                 </div>
               </div>
@@ -1294,7 +1320,7 @@ export default function ExistingBusinessGrowthForm({
                   <div className="modal-section-header first-section wizard-col-full">
                     <div className="modal-section-title-wrap" style={{ color: '#c084fc' }}>
                       <Building size={16} />
-                      <span>ENTERPRISE PROFILE & OPERATING BASE</span>
+                      <span>{tg.sections.s1Profile}</span>
                     </div>
                     <div className="modal-section-line" />
                   </div>
@@ -1302,9 +1328,9 @@ export default function ExistingBusinessGrowthForm({
                   {/* Enterprise Name */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Enterprise Name',
+                      label: tg.fields.business_name.label,
                       name: 'business_name',
-                      helperText: 'Your registered trade name or operating business identity.',
+                      helperText: tg.fields.business_name.helper,
                       children: (
                         <input
                           id="business_name"
@@ -1313,7 +1339,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.business_name}
                           onChange={handleChange}
                           onBlur={() => handleBlur('business_name')}
-                          placeholder="e.g. Silva Supermarket & Bakery"
+                          placeholder={tg.fields.business_name.placeholder}
                           className="floating-field-input"
                         />
                       )
@@ -1323,18 +1349,18 @@ export default function ExistingBusinessGrowthForm({
                   {/* Business Category (4 selectable cards full width) */}
                   <div className="wizard-col-full">
                     <OptionCardGroup
-                      label="Business Category"
+                      label={tg.fields.business_category.label}
                       name="business_category"
                       isRequired={true}
                       value={formData.business_category}
-                      options={GROWTH_CATEGORY_OPTIONS}
+                      options={localizedCategoryOptions}
                       onChange={handleChange}
                       onBlur={handleBlur}
                       error={(touched.business_category || submitted) ? getFieldError('business_category') : null}
                       isAi={isAiFilled('business_category')}
                       matchFn={matchGrowthCategoryValue}
                       columns={4}
-                      helperText="Choose the sector matching your operating business enterprise."
+                      helperText={tg.fields.business_category.helper}
                     />
                   </div>
 
@@ -1343,11 +1369,11 @@ export default function ExistingBusinessGrowthForm({
                     {/* Business Model */}
                     <div className="wizard-col-third">
                       {renderFloatingField({
-                        label: 'Operating Business Model',
+                        label: tg.fields.business_model.label,
                         name: 'business_model',
                         isRequired: true,
                         isCustom: true,
-                        helperText: 'Select commercial delivery model.',
+                        helperText: tg.fields.business_model.helper,
                         children: (
                           <CompactModelCards
                             name="business_model"
@@ -1362,17 +1388,17 @@ export default function ExistingBusinessGrowthForm({
                     {/* Operating District */}
                     <div className="wizard-col-third">
                       <SearchableSelect
-                        label="Operating District"
+                        label={tg.fields.district.label}
                         name="district"
                         isRequired={true}
                         value={formData.district}
-                        options={SRI_LANKA_DISTRICTS}
-                        placeholder="Type to search..."
+                        options={localizedDistrictOptions}
+                        placeholder={tc.typeToSearch}
                         onChange={handleChange}
                         onBlur={handleBlur}
                         error={(touched.district || submitted) ? getFieldError('district') : null}
                         isAi={isAiFilled('district')}
-                        helperText="Operating district for existing business."
+                        helperText={tg.fields.district.helper}
                       />
                     </div>
 
@@ -1389,12 +1415,12 @@ export default function ExistingBusinessGrowthForm({
                         >
                           <div className="floating-field-top-row">
                             <label className="floating-field-label" htmlFor="derived_province" style={{ color: '#94a3b8' }}>
-                              Province
+                              {tg.fields.province.label}
                             </label>
 
                             <span className="floating-field-locked-badge" style={{ fontSize: '0.68rem', padding: '0.1rem 0.4rem', color: '#c084fc', borderColor: 'rgba(168, 85, 247, 0.3)' }}>
                               <ShieldCheck size={10} />
-                              <span>Auto-Filled</span>
+                              <span>{tc.autoFilled}</span>
                             </span>
                           </div>
 
@@ -1424,7 +1450,7 @@ export default function ExistingBusinessGrowthForm({
                   {/* Catchment Location Type */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Catchment Location Type',
+                      label: tg.fields.location_type.label,
                       name: 'location_type',
                       isRequired: true,
                       isSelect: true,
@@ -1437,12 +1463,12 @@ export default function ExistingBusinessGrowthForm({
                           onBlur={() => handleBlur('location_type')}
                           className="floating-field-select"
                         >
-                          <option value="">Select Location Setting</option>
-                          <option value="Commercial City Center">Commercial City Center</option>
-                          <option value="Suburban Commercial Hub">Suburban Commercial Hub</option>
-                          <option value="Residential Main Road">Residential Main Road</option>
-                          <option value="Transit Station Vicinity">Transit Station Vicinity</option>
-                          <option value="Rural Town Center">Rural Town Center</option>
+                          <option value="">{tc.locationOptions.placeholder}</option>
+                          <option value="Commercial City Center">{tc.locationOptions['Commercial City Center']}</option>
+                          <option value="Suburban Commercial Hub">{tc.locationOptions['Suburban Commercial Hub']}</option>
+                          <option value="Residential Main Road">{tc.locationOptions['Residential Main Road']}</option>
+                          <option value="Transit Station Vicinity">{tc.locationOptions['Transit Station Vicinity']}</option>
+                          <option value="Rural Town Center">{tc.locationOptions['Rural Town Center']}</option>
                         </select>
                       )
                     })}
@@ -1451,10 +1477,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Proposed Growth Objective */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Proposed Growth Objective',
+                      label: tg.fields.proposed_action.label,
                       name: 'proposed_action',
                       isSelect: true,
-                      helperText: 'Select primary expansion or capacity scaling activity.',
+                      helperText: tg.fields.proposed_action.helper,
                       children: (
                         <select
                           id="proposed_action"
@@ -1464,9 +1490,9 @@ export default function ExistingBusinessGrowthForm({
                           onBlur={() => handleBlur('proposed_action')}
                           className="floating-field-select"
                         >
-                          <option value="">Select Proposed Growth Action</option>
+                          <option value="">{tg.growthActionsPlaceholder}</option>
                           {GROWTH_ACTIONS.map((a) => (
-                            <option key={a} value={a}>{a}</option>
+                            <option key={a} value={a}>{tg.growthActions[a] || a}</option>
                           ))}
                         </select>
                       )
@@ -1476,10 +1502,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Expansion Scope & Project Description */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Expansion Scope & Project Description',
+                      label: tg.fields.additional_description.label,
                       name: 'additional_description',
                       isCustom: true,
-                      helperText: 'Explain what you plan to expand (e.g. adding a bakery section, second counter, online delivery).',
+                      helperText: tg.fields.additional_description.helper,
                       children: (
                         <NarrativeTextarea
                           id="additional_description"
@@ -1488,12 +1514,8 @@ export default function ExistingBusinessGrowthForm({
                           onChange={handleChange}
                           onBlur={handleBlur}
                           rows={3}
-                          placeholder="e.g. We operate a grocery store and want to add an in-store bakery counter and fresh food section to boost customer basket size..."
-                          examples={[
-                            'Add in-store bakery counter & fresh snacks',
-                            'Expand digital ordering & doorstep delivery in 3km',
-                            'Upgrade refrigeration & bulk storage capacity'
-                          ]}
+                          placeholder={tg.fields.additional_description.placeholder}
+                          examples={tg.fields.additional_description.examples}
                         />
                       )
                     })}
@@ -1506,16 +1528,16 @@ export default function ExistingBusinessGrowthForm({
                 <div className="form-step-content wizard-form-grid">
                   {/* SECTION 1: EXPANSION CAPITAL & OPERATING BUDGET */}
                   <div className="wizard-col-full wizard-section-label" style={{ color: 'var(--accent-teal)' }}>
-                    <span>EXPANSION CAPITAL & OPERATING BUDGET</span>
+                    <span>{tg.sections.s2Capital}</span>
                   </div>
 
                   {/* Available Capital */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Capital Available for Proposed Expansion (LKR)',
+                      label: tg.fields.available_capital_lkr.label,
                       name: 'available_capital_lkr',
                       isRequired: true,
-                      helperText: 'Funds allocated specifically for this expansion project.',
+                      helperText: tg.fields.available_capital_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="available_capital_lkr"
@@ -1523,7 +1545,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.available_capital_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 1,500,000"
+                          placeholder={tg.fields.available_capital_lkr.placeholder}
                         />
                       )
                     })}
@@ -1532,9 +1554,9 @@ export default function ExistingBusinessGrowthForm({
                   {/* Loan Financing */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Planned Expansion Loan / Credit (LKR)',
+                      label: tg.fields.loan_amount_lkr.label,
                       name: 'loan_amount_lkr',
-                      helperText: 'Optional. Bank credit or SME facility sought for project.',
+                      helperText: tg.fields.loan_amount_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="loan_amount_lkr"
@@ -1542,7 +1564,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.loan_amount_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 500,000"
+                          placeholder={tg.fields.loan_amount_lkr.placeholder}
                         />
                       )
                     })}
@@ -1551,10 +1573,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Monthly Budget */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Incremental Monthly Operating Budget (LKR)',
+                      label: tg.fields.monthly_budget_lkr.label,
                       name: 'monthly_budget_lkr',
                       isRequired: true,
-                      helperText: 'Expected additional monthly expenditure for expanded operation.',
+                      helperText: tg.fields.monthly_budget_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="monthly_budget_lkr"
@@ -1562,7 +1584,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.monthly_budget_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 250,000"
+                          placeholder={tg.fields.monthly_budget_lkr.placeholder}
                         />
                       )
                     })}
@@ -1571,9 +1593,9 @@ export default function ExistingBusinessGrowthForm({
                   {/* Initial Inventory */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Initial Stock / Raw Materials for Expansion (LKR)',
+                      label: tg.fields.initial_inventory_cost_lkr.label,
                       name: 'initial_inventory_cost_lkr',
-                      helperText: 'Initial inventory required for new line or branch stock.',
+                      helperText: tg.fields.initial_inventory_cost_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="initial_inventory_cost_lkr"
@@ -1581,7 +1603,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.initial_inventory_cost_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 300,000"
+                          placeholder={tg.fields.initial_inventory_cost_lkr.placeholder}
                         />
                       )
                     })}
@@ -1589,16 +1611,16 @@ export default function ExistingBusinessGrowthForm({
 
                   {/* SECTION 2: DAILY PATRON THROUGHPUT & PRICING */}
                   <div className="wizard-col-full wizard-section-label" style={{ color: '#38bdf8' }}>
-                    <span>DAILY PATRON THROUGHPUT & PRICING</span>
+                    <span>{tg.sections.s2Demand}</span>
                   </div>
 
                   {/* Average Spend */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Average Customer Spend per Visit (LKR)',
+                      label: tg.fields.expected_price_lkr.label,
                       name: 'expected_price_lkr',
                       isRequired: true,
-                      helperText: 'Expected average transaction basket across all lines post-expansion.',
+                      helperText: tg.fields.expected_price_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="expected_price_lkr"
@@ -1606,7 +1628,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.expected_price_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 650"
+                          placeholder={tg.fields.expected_price_lkr.placeholder}
                         />
                       )
                     })}
@@ -1615,10 +1637,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Expected Additional Customers */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Expected Additional Daily Customers',
+                      label: tg.fields.expected_customers_per_day.label,
                       name: 'expected_customers_per_day',
                       isRequired: true,
-                      helperText: 'Projected net new customer visits gained through this expansion.',
+                      helperText: tg.fields.expected_customers_per_day.helper,
                       children: (
                         <NumberStepperInput
                           id="expected_customers_per_day"
@@ -1626,9 +1648,9 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.expected_customers_per_day}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          unit="patrons / day"
+                          unit={tc.units.patronsPerDay}
                           min={1}
-                          placeholder="e.g. 75"
+                          placeholder={tg.fields.expected_customers_per_day.placeholder}
                         />
                       )
                     })}
@@ -1637,16 +1659,16 @@ export default function ExistingBusinessGrowthForm({
                   {/* Competition Level */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Market Competition Level',
+                      label: tg.fields.competition_level.label,
                       name: 'competition_level',
                       isRequired: true,
                       isCustom: true,
-                      helperText: 'Intensity of competitive pressure in expanded scope.',
+                      helperText: tg.fields.competition_level.helper,
                       children: (
                         <SegmentedPills
                           name="competition_level"
                           value={formData.competition_level}
-                          options={COMPETITION_LEVEL_OPTIONS}
+                          options={localizedCompetitionOptions}
                           onChange={handleChange}
                           onBlur={handleBlur}
                         />
@@ -1657,11 +1679,11 @@ export default function ExistingBusinessGrowthForm({
                   {/* Demand Score */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Target Market Demand Score (1-100)',
+                      label: tg.fields.customer_demand_score.label,
                       name: 'customer_demand_score',
                       isRequired: true,
                       isCustom: true,
-                      helperText: 'Consumer interest for proposed expansion in catchment.',
+                      helperText: tg.fields.customer_demand_score.helper,
                       children: (
                         <ScoreSliderInput
                           id="customer_demand_score"
@@ -1680,16 +1702,16 @@ export default function ExistingBusinessGrowthForm({
 
                   {/* SECTION 3: TEAM READINESS & EXPERIENCE */}
                   <div className="wizard-col-full wizard-section-label" style={{ color: '#c084fc' }}>
-                    <span>TEAM READINESS & EXPERIENCE</span>
+                    <span>{tg.sections.s2Team}</span>
                   </div>
 
                   {/* Operating Experience */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Business Operating Experience (Years)',
+                      label: tg.fields.entrepreneur_experience_years.label,
                       name: 'entrepreneur_experience_years',
                       isRequired: true,
-                      helperText: 'Operating experience running current enterprise.',
+                      helperText: tg.fields.entrepreneur_experience_years.helper,
                       children: (
                         <NumberStepperInput
                           id="entrepreneur_experience_years"
@@ -1697,10 +1719,10 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.entrepreneur_experience_years}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          unit="years"
+                          unit={tc.units.years}
                           min={0}
                           max={50}
-                          placeholder="e.g. 5"
+                          placeholder={tg.fields.entrepreneur_experience_years.placeholder}
                         />
                       )
                     })}
@@ -1709,10 +1731,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Total Staff */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Total Staff Post-Expansion',
+                      label: tg.fields.available_staff_count.label,
                       name: 'available_staff_count',
                       isRequired: true,
-                      helperText: 'Combined staff count across current and expanded operations.',
+                      helperText: tg.fields.available_staff_count.helper,
                       children: (
                         <NumberStepperInput
                           id="available_staff_count"
@@ -1720,10 +1742,10 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.available_staff_count}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          unit="staff"
+                          unit={tc.units.staff}
                           min={0}
                           max={50}
-                          placeholder="e.g. 6"
+                          placeholder={tg.fields.available_staff_count.placeholder}
                         />
                       )
                     })}
@@ -1731,13 +1753,13 @@ export default function ExistingBusinessGrowthForm({
 
                   {/* SECTION 4: OPERATIONAL READINESS RATINGS (1-5) */}
                   <div className="wizard-col-full wizard-section-label" style={{ color: '#fbbf24' }}>
-                    <span>OPERATIONAL READINESS RATINGS (1-5)</span>
+                    <span>{tg.sections.s2Ratings}</span>
                   </div>
 
                   {/* Location Suitability */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Location Suitability for Expansion (1-5)',
+                      label: tg.fields.location_suitability_score.label,
                       name: 'location_suitability_score',
                       isRequired: true,
                       isCustom: true,
@@ -1747,7 +1769,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.location_suitability_score}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          descriptors={LOCATION_SUITABILITY_DESCRIPTORS}
+                          descriptors={tc.descriptors.locationSuitabilityGrowth}
                         />
                       )
                     })}
@@ -1756,7 +1778,7 @@ export default function ExistingBusinessGrowthForm({
                   {/* Available Equipment Readiness */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Available Equipment Readiness (1-5)',
+                      label: tg.fields.available_equipment_score.label,
                       name: 'available_equipment_score',
                       isRequired: true,
                       isCustom: true,
@@ -1766,7 +1788,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.available_equipment_score}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          descriptors={AVAILABLE_EQUIPMENT_DESCRIPTORS}
+                          descriptors={tc.descriptors.availableEquipment}
                         />
                       )
                     })}
@@ -1775,7 +1797,7 @@ export default function ExistingBusinessGrowthForm({
                   {/* Expansion Equipment Required */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Expansion Equipment Required (1-5)',
+                      label: tg.fields.required_equipment_score.label,
                       name: 'required_equipment_score',
                       isRequired: true,
                       isCustom: true,
@@ -1785,7 +1807,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.required_equipment_score}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          descriptors={REQUIRED_EQUIPMENT_DESCRIPTORS}
+                          descriptors={tc.descriptors.requiredEquipmentGrowth}
                         />
                       )
                     })}
@@ -1794,7 +1816,7 @@ export default function ExistingBusinessGrowthForm({
                   {/* Supplier Network Access */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Supplier Network Access (1-5)',
+                      label: tg.fields.supplier_availability_score.label,
                       name: 'supplier_availability_score',
                       isRequired: true,
                       isCustom: true,
@@ -1804,7 +1826,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.supplier_availability_score}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          descriptors={SUPPLIER_AVAILABILITY_DESCRIPTORS}
+                          descriptors={tc.descriptors.supplierAvailability}
                         />
                       )
                     })}
@@ -1818,7 +1840,7 @@ export default function ExistingBusinessGrowthForm({
                   <div className="modal-section-header first-section wizard-col-full">
                     <div className="modal-section-title-wrap" style={{ color: '#818cf8' }}>
                       <Briefcase size={16} />
-                      <span>ENTERPRISE BASELINE & INVESTMENT SCOPE (OPTIONAL)</span>
+                      <span>{tg.sections.s3Baseline}</span>
                     </div>
                     <div className="modal-section-line" />
                   </div>
@@ -1833,15 +1855,15 @@ export default function ExistingBusinessGrowthForm({
                     color: '#cbd5e1',
                     lineHeight: 1.5
                   }}>
-                    <strong style={{ color: '#818cf8' }}>Strategic Planning Context:</strong> The fields below are optional supplementary inputs. When provided, they enable accurate <strong>Payback Period</strong> calculations and <strong>Section 04 Capital Recovery</strong> estimates in your Strategic Business Growth Plan.
+                    <strong style={{ color: '#818cf8' }}>{tg.s3BaselineIntroLead}</strong> {tg.s3BaselineIntroBody}
                   </div>
 
                   {/* Current Monthly Revenue */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Current Monthly Revenue (LKR)',
+                      label: tg.fields.current_monthly_revenue_lkr.label,
                       name: 'current_monthly_revenue_lkr',
-                      helperText: 'Existing parent enterprise average monthly revenue.',
+                      helperText: tg.fields.current_monthly_revenue_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="current_monthly_revenue_lkr"
@@ -1849,7 +1871,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.current_monthly_revenue_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 1,200,000"
+                          placeholder={tg.fields.current_monthly_revenue_lkr.placeholder}
                         />
                       )
                     })}
@@ -1858,9 +1880,9 @@ export default function ExistingBusinessGrowthForm({
                   {/* Current Monthly Net Profit */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Current Monthly Net Profit (LKR)',
+                      label: tg.fields.current_monthly_net_profit_lkr.label,
                       name: 'current_monthly_net_profit_lkr',
-                      helperText: 'Net cash profit generated by existing operations before expansion.',
+                      helperText: tg.fields.current_monthly_net_profit_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="current_monthly_net_profit_lkr"
@@ -1868,7 +1890,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.current_monthly_net_profit_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 180,000"
+                          placeholder={tg.fields.current_monthly_net_profit_lkr.placeholder}
                         />
                       )
                     })}
@@ -1877,9 +1899,9 @@ export default function ExistingBusinessGrowthForm({
                   {/* Existing Monthly Debt */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Existing Monthly Debt Repayments (LKR)',
+                      label: tg.fields.existing_monthly_debt_obligations_lkr.label,
                       name: 'existing_monthly_debt_obligations_lkr',
-                      helperText: 'Current ongoing monthly loan servicing obligations.',
+                      helperText: tg.fields.existing_monthly_debt_obligations_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="existing_monthly_debt_obligations_lkr"
@@ -1887,7 +1909,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.existing_monthly_debt_obligations_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 35,000"
+                          placeholder={tg.fields.existing_monthly_debt_obligations_lkr.placeholder}
                         />
                       )
                     })}
@@ -1896,9 +1918,9 @@ export default function ExistingBusinessGrowthForm({
                   {/* Operating Age */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Business Operating Age (Years)',
+                      label: tg.fields.business_age_years.label,
                       name: 'business_age_years',
-                      helperText: 'How many years the parent enterprise has been actively operating.',
+                      helperText: tg.fields.business_age_years.helper,
                       children: (
                         <NumberStepperInput
                           id="business_age_years"
@@ -1906,9 +1928,9 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.business_age_years}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          unit="years"
+                          unit={tc.units.years}
                           min={0}
-                          placeholder="e.g. 4"
+                          placeholder={tg.fields.business_age_years.placeholder}
                         />
                       )
                     })}
@@ -1917,9 +1939,9 @@ export default function ExistingBusinessGrowthForm({
                   {/* One-Time CapEx */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'One-Time Expansion CapEx (LKR)',
+                      label: tg.fields.expansion_capex_lkr.label,
                       name: 'expansion_capex_lkr',
-                      helperText: 'One-time renovation, machinery, or fitting expenditure.',
+                      helperText: tg.fields.expansion_capex_lkr.helper,
                       children: (
                         <CurrencyInput
                           id="expansion_capex_lkr"
@@ -1927,7 +1949,7 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.expansion_capex_lkr}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          placeholder="e.g. 600,000"
+                          placeholder={tg.fields.expansion_capex_lkr.placeholder}
                         />
                       )
                     })}
@@ -1936,9 +1958,9 @@ export default function ExistingBusinessGrowthForm({
                   {/* Target Payback Period */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Target Payback Period (Months)',
+                      label: tg.fields.target_payback_months.label,
                       name: 'target_payback_months',
-                      helperText: 'Target timeframe in months to recover expansion CapEx.',
+                      helperText: tg.fields.target_payback_months.helper,
                       children: (
                         <NumberStepperInput
                           id="target_payback_months"
@@ -1946,9 +1968,9 @@ export default function ExistingBusinessGrowthForm({
                           value={formData.target_payback_months}
                           onChange={handleChange}
                           onBlur={handleBlur}
-                          unit="months"
+                          unit={tc.units.months}
                           min={1}
-                          placeholder="e.g. 12"
+                          placeholder={tg.fields.target_payback_months.placeholder}
                         />
                       )
                     })}
@@ -1957,10 +1979,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Current Capacity Utilization */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Current Capacity Utilization (%)',
+                      label: tg.fields.current_capacity_utilization_pct.label,
                       name: 'current_capacity_utilization_pct',
                       isCustom: true,
-                      helperText: 'Estimated utilization percentage of existing facility or team.',
+                      helperText: tg.fields.current_capacity_utilization_pct.helper,
                       children: (
                         <ScoreSliderInput
                           id="current_capacity_utilization_pct"
@@ -1980,7 +2002,7 @@ export default function ExistingBusinessGrowthForm({
                   {/* Expansion Type Model */}
                   <div className="wizard-col-half">
                     {renderFloatingField({
-                      label: 'Expansion Type Model',
+                      label: tg.fields.expansion_type.label,
                       name: 'expansion_type',
                       isSelect: true,
                       children: (
@@ -1991,9 +2013,9 @@ export default function ExistingBusinessGrowthForm({
                           onChange={handleChange}
                           className="floating-field-select"
                         >
-                          <option value="">Select Expansion Type</option>
-                          {EXPANSION_TYPES.map(t => (
-                            <option key={t} value={t}>{t}</option>
+                          <option value="">{tg.expansionTypesPlaceholder}</option>
+                          {EXPANSION_TYPES.map((t) => (
+                            <option key={t} value={t}>{tg.expansionTypes[t] || t}</option>
                           ))}
                         </select>
                       )
@@ -2004,7 +2026,7 @@ export default function ExistingBusinessGrowthForm({
                   <div className="modal-section-header wizard-col-full" style={{ marginTop: '0.85rem' }}>
                     <div className="modal-section-title-wrap" style={{ color: '#c084fc' }}>
                       <FileText size={16} />
-                      <span>GROWTH STRATEGY NARRATIVE (OPTIONAL)</span>
+                      <span>{tg.sections.s3Narrative}</span>
                     </div>
                     <div className="modal-section-line" />
                   </div>
@@ -2012,10 +2034,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Retention & Marketing */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Customer Retention & Expansion Marketing',
+                      label: tg.fields.marketing_details.label,
                       name: 'marketing_details',
                       isCustom: true,
-                      helperText: 'How you plan to inform existing and new patrons of your expansion.',
+                      helperText: tg.fields.marketing_details.helper,
                       children: (
                         <NarrativeTextarea
                           id="marketing_details"
@@ -2024,12 +2046,8 @@ export default function ExistingBusinessGrowthForm({
                           onChange={handleChange}
                           onBlur={handleBlur}
                           rows={3}
-                          placeholder="e.g. Announcing new product line to existing loyalty members, cross-promotions, neighborhood outreach..."
-                          examples={[
-                            'Loyalty member VIP preview discount',
-                            'WhatsApp announcements with weekly offers',
-                            'Cross-promotion with neighboring shops'
-                          ]}
+                          placeholder={tg.fields.marketing_details.placeholder}
+                          examples={tg.fields.marketing_details.examples}
                         />
                       )
                     })}
@@ -2038,10 +2056,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Competitive Defense */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Competitive Defense & Growth Differentiator',
+                      label: tg.fields.competitor_information.label,
                       name: 'competitor_information',
                       isCustom: true,
-                      helperText: 'How this expansion strengthens your market share against local competitors.',
+                      helperText: tg.fields.competitor_information.helper,
                       children: (
                         <NarrativeTextarea
                           id="competitor_information"
@@ -2050,12 +2068,8 @@ export default function ExistingBusinessGrowthForm({
                           onChange={handleChange}
                           onBlur={handleBlur}
                           rows={3}
-                          placeholder="e.g. How this expansion strengthens your market share against local competitors in your catchment..."
-                          examples={[
-                            'Exclusive direct distributor partnership',
-                            'Faster 15-minute neighborhood fulfillment',
-                            'Expanded product variety not offered nearby'
-                          ]}
+                          placeholder={tg.fields.competitor_information.placeholder}
+                          examples={tg.fields.competitor_information.examples}
                         />
                       )
                     })}
@@ -2064,10 +2078,10 @@ export default function ExistingBusinessGrowthForm({
                   {/* Financial Overview */}
                   <div className="wizard-col-full">
                     {renderFloatingField({
-                      label: 'Financial Outlook & Cash Buffer Strategy',
+                      label: tg.fields.financial_overview.label,
                       name: 'financial_overview',
                       isCustom: true,
-                      helperText: 'Cash flow management and reinvestment policy for expansion.',
+                      helperText: tg.fields.financial_overview.helper,
                       children: (
                         <NarrativeTextarea
                           id="financial_overview"
@@ -2076,12 +2090,8 @@ export default function ExistingBusinessGrowthForm({
                           onChange={handleChange}
                           onBlur={handleBlur}
                           rows={3}
-                          placeholder="e.g. Maintaining positive operational cash flow from parent operations to subsidize expansion rollout..."
-                          examples={[
-                            'Fund expansion entirely from retained operating profits',
-                            'Maintain 2 months operating expense cash buffer',
-                            'Target cash-flow breakeven by month 4'
-                          ]}
+                          placeholder={tg.fields.financial_overview.placeholder}
+                          examples={tg.fields.financial_overview.examples}
                         />
                       )
                     })}
@@ -2095,7 +2105,7 @@ export default function ExistingBusinessGrowthForm({
               {/* Footer Left: Step Counter & Required Fields Hint */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>
-                  Step {currentStep} of 3
+                  {tc.stepOf(currentStep, 3)}
                 </span>
 
                 <span style={{ color: 'rgba(255, 255, 255, 0.15)' }}>•</span>
@@ -2105,12 +2115,12 @@ export default function ExistingBusinessGrowthForm({
                   remainingCountStep1 > 0 ? (
                     <span style={{ fontSize: '0.78rem', color: '#fbbf24', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#fbbf24' }} />
-                      {remainingCountStep1} required {remainingCountStep1 === 1 ? 'field' : 'fields'} left
+                      {tc.requiredLeft(remainingCountStep1)}
                     </span>
                   ) : (
                     <span style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       <Check size={13} />
-                      All required fields complete
+                      {tc.allRequiredComplete}
                     </span>
                   )
                 )}
@@ -2119,19 +2129,19 @@ export default function ExistingBusinessGrowthForm({
                   remainingCountStep2 > 0 ? (
                     <span style={{ fontSize: '0.78rem', color: '#fbbf24', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#fbbf24' }} />
-                      {remainingCountStep2} required {remainingCountStep2 === 1 ? 'field' : 'fields'} left
+                      {tc.requiredLeft(remainingCountStep2)}
                     </span>
                   ) : (
                     <span style={{ fontSize: '0.78rem', color: '#34d399', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       <Check size={13} />
-                      All required fields complete
+                      {tc.allRequiredComplete}
                     </span>
                   )
                 )}
 
                 {currentStep === 3 && (
                   <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 500 }}>
-                    All fields optional
+                    {tc.allFieldsOptional}
                   </span>
                 )}
               </div>
@@ -2146,7 +2156,7 @@ export default function ExistingBusinessGrowthForm({
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', padding: '0.55rem 1rem' }}
                   >
                     <ArrowLeft size={15} />
-                    <span>Back</span>
+                    <span>{tc.back}</span>
                   </button>
                 ) : onBack ? (
                   <button
@@ -2156,7 +2166,7 @@ export default function ExistingBusinessGrowthForm({
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', padding: '0.55rem 0.95rem' }}
                   >
                     <RotateCcw size={14} />
-                    <span>Back to Dashboard</span>
+                    <span>{tc.backToDashboard}</span>
                   </button>
                 ) : null}
 
@@ -2173,7 +2183,7 @@ export default function ExistingBusinessGrowthForm({
                       background: 'linear-gradient(135deg, #7c3aed, #4f46e5)'
                     }}
                   >
-                    <span>Continue to Expansion Capital</span>
+                    <span>{tg.continueStep1}</span>
                     <ArrowRight size={15} />
                   </button>
                 )}
@@ -2191,7 +2201,7 @@ export default function ExistingBusinessGrowthForm({
                       background: 'linear-gradient(135deg, #7c3aed, #4f46e5)'
                     }}
                   >
-                    <span>Continue to Baseline Metrics</span>
+                    <span>{tg.continueStep2}</span>
                     <ArrowRight size={15} />
                   </button>
                 )}
@@ -2213,12 +2223,12 @@ export default function ExistingBusinessGrowthForm({
                     {loading ? (
                       <>
                         <Loader2 size={16} className="spin" />
-                        <span>Evaluating Expansion...</span>
+                        <span>{tg.submittingLabel}</span>
                       </>
                     ) : (
                       <>
                         <TrendingUp size={16} />
-                        <span>Evaluate Expansion Feasibility</span>
+                        <span>{tg.submitLabel}</span>
                       </>
                     )}
                   </button>

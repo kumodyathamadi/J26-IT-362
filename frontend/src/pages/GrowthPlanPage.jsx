@@ -8,12 +8,18 @@ import {
 } from 'lucide-react';
 import ExistingBusinessGrowthForm from '../components/ExistingBusinessGrowthForm';
 import AiIntakeAssistant from '../components/AiIntakeAssistant';
+import { useLanguage } from '../context/LanguageContext';
+import { getFormText } from '../utils/formI18n';
 import { analyzeBusiness } from '../services/api';
 import { useToast } from '../components/common/Toast';
 
 export default function GrowthPlanPage({ onAnalysisComplete }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const { lang } = useLanguage();
+  const ft = getFormText(lang);
+  const tc = ft.common;
+  const tg = ft.growth;
 
   const [intakeMode, setIntakeMode] = useState('ai'); // 'ai' | 'manual'
   const [extractedData, setExtractedData] = useState(null);
@@ -30,7 +36,7 @@ export default function GrowthPlanPage({ onAnalysisComplete }) {
         onAnalysisComplete(profileResult);
       }
 
-      toast.success('Business growth feasibility analysis completed successfully!');
+      toast.success(tg.toastSuccess);
 
       if (recordId) {
         navigate(`/businesses/${recordId}/feasibility`);
@@ -40,7 +46,7 @@ export default function GrowthPlanPage({ onAnalysisComplete }) {
     } catch (err) {
       console.error('Growth plan analysis error:', err);
       const msg = typeof err === 'string' ? err : (err?.message || 'Unknown error occurred');
-      toast.error(`Analysis failed: ${msg}`);
+      toast.error(tg.toastError(msg));
       alert(`Error running AI Business Analysis: ${msg}`);
     } finally {
       setLoading(false);
@@ -88,51 +94,51 @@ export default function GrowthPlanPage({ onAnalysisComplete }) {
       }
     }, []);
 
-    return (
-      <div className="plan-page-container">
-        {/* Top Header Mode Switcher Bar */}
-        <div className="plan-mode-switcher-bar">
-          <div className="plan-mode-switcher-left">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="fullscreen-back-btn"
-              title="Return to Dashboard"
-            >
-              <ArrowLeft size={14} />
-              <span>Dashboard</span>
-            </button>
+  return (
+    <div className="plan-page-container">
+      {/* Top Header Mode Switcher Bar */}
+      <div className="plan-mode-switcher-bar">
+        <div className="plan-mode-switcher-left">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="fullscreen-back-btn"
+            title={tc.backToDashboard}
+          >
+            <ArrowLeft size={14} />
+            <span>{tc.dashboard}</span>
+          </button>
 
-            <span className="plan-mode-page-title">
-              <TrendingUp size={16} style={{ color: '#c084fc' }} />
-              <span>Existing Business Growth Plan</span>
-            </span>
-          </div>
-
-          {/* Mode Selector Tabs: AI Assistant (Step 1) -> Manual Form (Step 2) */}
-          <div className="plan-mode-toggle-group">
-            <button
-              type="button"
-              className={`plan-mode-toggle-btn ${intakeMode === 'ai' ? 'active' : ''}`}
-              onClick={() => setIntakeMode('ai')}
-            >
-              <Sparkles size={14} />
-              <span>Use AI Assistant</span>
-              <span className="plan-mode-chip">Guided</span>
-            </button>
-            <button
-              type="button"
-              className={`plan-mode-toggle-btn ${intakeMode === 'manual' ? 'active' : ''}`}
-              onClick={() => setIntakeMode('manual')}
-            >
-              <FileText size={14} />
-              <span>Fill Form Manually</span>
-            </button>
-          </div>
+          <span className="plan-mode-page-title">
+            <TrendingUp size={16} style={{ color: '#c084fc' }} />
+            <span>{tg.pageTitle}</span>
+          </span>
         </div>
 
-          {/* Mode Body View: Keep AI Conversation mounted so context is preserved */ }
-          < div
+        {/* Mode Selector Tabs: AI Assistant (Step 1) -> Manual Form (Step 2) */}
+        <div className="plan-mode-toggle-group">
+          <button
+            type="button"
+            className={`plan-mode-toggle-btn ${intakeMode === 'ai' ? 'active' : ''}`}
+            onClick={() => setIntakeMode('ai')}
+          >
+            <Sparkles size={14} />
+            <span>{tc.useAiAssistant}</span>
+            <span className="plan-mode-chip">{tc.guidedChip}</span>
+          </button>
+          <button
+            type="button"
+            className={`plan-mode-toggle-btn ${intakeMode === 'manual' ? 'active' : ''}`}
+            onClick={() => setIntakeMode('manual')}
+          >
+            <FileText size={14} />
+            <span>{tc.fillFormManually}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Mode Body View: Keep AI Conversation mounted so context is preserved */}
+      <div
         className="plan-ai-assistant-wrapper"
         style={{ display: intakeMode === 'ai' ? 'block' : 'none' }}
       >
@@ -147,8 +153,7 @@ export default function GrowthPlanPage({ onAnalysisComplete }) {
         />
       </div>
 
-      {
-      intakeMode === 'manual' && (
+      {intakeMode === 'manual' && (
         <ExistingBusinessGrowthForm
           onSubmit={handleSubmit}
           onBack={handleBack}
@@ -159,8 +164,7 @@ export default function GrowthPlanPage({ onAnalysisComplete }) {
           aiFilledKeys={aiFilledKeys}
           loading={loading}
         />
-      )
-    }
-    </div >
+      )}
+    </div>
   );
 }

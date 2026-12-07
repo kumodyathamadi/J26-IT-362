@@ -1,5 +1,7 @@
 import React from 'react';
 import { Sparkles, AlertCircle, Info, Check } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { getFormText } from '../../utils/formI18n';
 
 /**
  * OptionCardGroup
@@ -19,6 +21,8 @@ export default function OptionCardGroup({
   matchFn = null,
   columns = 4, // 2 or 4
 }) {
+  const { lang } = useLanguage();
+  const t = getFormText(lang).common;
   const isSelected = (optVal) => {
     if (matchFn) return matchFn(optVal, value);
     if (!value) return false;
@@ -64,7 +68,7 @@ export default function OptionCardGroup({
         {isAi && (
           <span className="floating-field-ai-badge" title="Populated automatically by AI">
             <Sparkles size={10} />
-            <span>AI-filled</span>
+            <span>{t.aiFilled}</span>
           </span>
         )}
       </div>

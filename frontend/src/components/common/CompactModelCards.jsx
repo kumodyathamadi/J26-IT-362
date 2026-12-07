@@ -1,29 +1,23 @@
 import React from 'react';
 import { Store, Truck, Building2, Award } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { getFormText } from '../../utils/formI18n';
 
 const MODEL_OPTIONS_LIST = [
   {
     value: 'Direct Retail / Service',
-    label: 'Direct Retail',
-    subtitle: 'Storefront walk-in',
     icon: Store,
   },
   {
     value: 'Hybrid Retail + Delivery',
-    label: 'Hybrid Delivery',
-    subtitle: 'Store + delivery',
     icon: Truck,
   },
   {
     value: 'Wholesale & B2B Supply',
-    label: 'Wholesale B2B',
-    subtitle: 'Bulk orders',
     icon: Building2,
   },
   {
     value: 'Specialized Boutique Service',
-    label: 'Boutique',
-    subtitle: 'Curated high-touch',
     icon: Award,
   },
 ];
@@ -31,7 +25,7 @@ const MODEL_OPTIONS_LIST = [
 /**
  * CompactModelCards
  * 2x2 grid of selectable cards for Business Model designed to fit cleanly inside a 1-column slot in a 3-column row.
- * Strictly adheres to Section C ("Choice with 2 to 4 options: selectable cards or a segmented control. Never a dropdown.")
+ * Strictly preserves canonical English `value` while localizing display labels.
  */
 export default function CompactModelCards({
   name = 'business_model',
@@ -40,6 +34,8 @@ export default function CompactModelCards({
   onBlur,
   disabled = false,
 }) {
+  const { lang } = useLanguage();
+  const t = getFormText(lang).common;
   const isSelected = (optVal) => {
     if (!value) return false;
     return String(optVal).trim().toLowerCase() === String(value).trim().toLowerCase();
@@ -82,6 +78,7 @@ export default function CompactModelCards({
       {MODEL_OPTIONS_LIST.map((opt, idx) => {
         const selected = isSelected(opt.value);
         const Icon = opt.icon;
+        const localized = t.models[opt.value] || { label: opt.value, subtitle: '' };
 
         return (
           <button
@@ -94,7 +91,7 @@ export default function CompactModelCards({
             onKeyDown={(e) => handleKeyDown(e, opt.value, idx)}
             disabled={disabled}
             className={`compact-model-card-btn ${selected ? 'is-selected' : ''}`}
-            title={`${opt.label}: ${opt.subtitle}`}
+            title={`${localized.label}: ${localized.subtitle}`}
           >
             <div className={`compact-model-card-icon ${selected ? 'is-selected' : ''}`}>
               <Icon size={13} />
@@ -102,7 +99,7 @@ export default function CompactModelCards({
 
             <div style={{ minWidth: 0, overflow: 'hidden' }}>
               <div className={`compact-model-card-title ${selected ? 'is-selected' : ''}`}>
-                {opt.label}
+                {localized.label}
               </div>
             </div>
           </button>

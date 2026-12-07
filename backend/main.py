@@ -6,15 +6,22 @@ from fastapi.middleware.cors import CORSMiddleware
 # Ensure root directory is in sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from backend.database import engine, Base
+from backend.database import engine, Base, SessionLocal
+from backend.routes.auth import router as auth_router
+from backend.routes.admin import router as admin_router
 from backend.routes.analysis import router as analysis_router
 from backend.routes.intake import router as intake_router
 from backend.routes.business_plan import router as plan_router
 from backend.schemas import HealthCheckResponse
+from backend.utils.auth import seed_default_admin
 from src.prediction.predictor import DEFAULT_MODEL_DIR
 
 # Create database tables if they do not exist
 Base.metadata.create_all(bind=engine)
+
+# Ensure default system administrator account (admin@rp.com) is seeded
+with SessionLocal() as _seed_db:
+    seed_default_admin(_seed_db)
 
 app = FastAPI(
     title="SME360 AI Decision Support API",
@@ -32,6 +39,8 @@ app.add_middleware(
 )
 
 # Register routes
+app.include_router(auth_router)
+app.include_router(admin_router)
 app.include_router(analysis_router)
 app.include_router(intake_router)
 app.include_router(plan_router)

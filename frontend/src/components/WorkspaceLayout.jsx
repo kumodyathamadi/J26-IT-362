@@ -7,6 +7,7 @@ import { formatCurrency, formatCustomersPerDay, formatText } from '../utils/form
 import StatusBadge from './overview/StatusBadge';
 import WorkspaceTabBar from './workspace/WorkspaceTabBar';
 import ProfileViewer from './ProfileViewer';
+import Breadcrumbs from './Breadcrumbs';
 import {
   Building2,
   FileText,
@@ -31,6 +32,25 @@ export default function WorkspaceLayout({ onProfileLoaded }) {
   const [copied, setCopied] = useState(false);
   const [showSwitcherDropdown, setShowSwitcherDropdown] = useState(false);
   const [showProfileDrawer, setShowProfileDrawer] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('sme360_workspace_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('sme360_workspace_sidebar_collapsed', String(next));
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
+  };
 
   const dropdownRef = useRef(null);
 
@@ -152,10 +172,24 @@ export default function WorkspaceLayout({ onProfileLoaded }) {
   const bizTitle = businessName ? `${businessName} · ${districtName}` : `${categoryName} · ${districtName}`;
 
   return (
-    <div className="workspace-container-max">
+    <div className={`workspace-shell-body ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
 
-      {/* Sticky Workspace Topbar Header */}
-      <header className="template-workspace-topbar sticky-header" aria-label="Business workspace topbar">
+      {/* Standard Full-Height Sticky Left Sidebar */}
+      <aside className={`workspace-sidebar ${sidebarCollapsed ? 'is-collapsed' : ''}`} aria-label="Workspace navigation">
+        <WorkspaceTabBar
+          businessId={id}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={handleToggleSidebar}
+          onOpenProfile={() => setShowProfileDrawer(true)}
+        />
+      </aside>
+
+      {/* Main Workspace Column: Breadcrumbs + Business Topbar + Module Viewport */}
+      <div className="workspace-main-content">
+        <Breadcrumbs activeProfile={profile} />
+
+        {/* Sticky Workspace Topbar Header */}
+        <header className="template-workspace-topbar sticky-header workspace-topbar-compact" aria-label="Business workspace topbar">
         <div className="template-workspace-topbar-header">
           <div className="template-title-area">
             <h1 className="template-main-title">
@@ -331,15 +365,12 @@ export default function WorkspaceLayout({ onProfileLoaded }) {
             </button>
           </div>
         </div>
+        </header>
 
-        {/* Accessible Workspace Tab Navigation */}
-        <WorkspaceTabBar businessId={id} metricsCount={metricsCount} />
-      </header>
-
-      {/* Render Child Workspace Module Page */}
-      <main id="workspace-content">
-        <Outlet context={{ profile, setProfile, reloadRecord: () => loadRecord(id) }} />
-      </main>
+        <main id="workspace-content" className="workspace-viewport-body">
+          <Outlet context={{ profile, setProfile, reloadRecord: () => loadRecord(id) }} />
+        </main>
+      </div>
 
       {/* Business Profile Slide-over Drawer Modal */}
       {showProfileDrawer && (
