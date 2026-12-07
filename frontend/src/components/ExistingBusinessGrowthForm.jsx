@@ -1070,15 +1070,15 @@ export default function ExistingBusinessGrowthForm({
       <div
         className="fullscreen-form-wrapper growth-theme"
         role="main"
-        aria-modal="true"
+
         aria-labelledby="modal-title"
       >
         <div
-          className="modal-dialog-card"
+          className="fullscreen-form-card growth-card"
           ref={modalRef}
           tabIndex={-1}
-          style={{ maxWidth: '880px', width: '95%' }}
-          onClick={(e) => e.stopPropagation()}
+
+
         >
           {/* Background Purple Glow for Growth Form */}
           <div className="modal-deco-backdrop">
@@ -1086,24 +1086,24 @@ export default function ExistingBusinessGrowthForm({
           </div>
 
           {/* Modal Header */}
-          <div className="modal-header-section" style={{ paddingBottom: '0.85rem' }}>
+          <div className="fullscreen-header-section" style={{ paddingBottom: '0.85rem' }}>
             <div className="modal-top-actions">
               {currentStep === 1 && onBack ? (
                 <button
                   type="button"
                   onClick={() => requestClose(true)}
-                  className="modal-back-btn"
-                  title="Return to Business Type Selection"
+                  className="fullscreen-back-btn"
+                  title="Return to Dashboard"
                   id="modal-btn-back"
                 >
                   <ArrowLeft size={14} />
-                  <span>Back to Mode</span>
+                  <span>Back to Dashboard</span>
                 </button>
               ) : currentStep > 1 ? (
                 <button
                   type="button"
                   onClick={() => handlePrevStep(currentStep - 1)}
-                  className="modal-back-btn"
+                  className="fullscreen-back-btn"
                   title="Return to previous section"
                   id="modal-btn-step-back"
                 >
@@ -1286,7 +1286,7 @@ export default function ExistingBusinessGrowthForm({
 
           {/* Form Body with Responsive Grid */}
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-            <div className="modal-body-scroll" ref={scrollContainerRef} style={{ paddingBottom: '3rem' }}>
+            <div className="fullscreen-body-content" ref={scrollContainerRef} style={{ paddingBottom: '3rem' }}>
 
               {/* STEP 1: Enterprise Profile & Expansion Focus */}
               {currentStep === 1 && (
@@ -2091,7 +2091,7 @@ export default function ExistingBusinessGrowthForm({
             </div>
 
             {/* Sticky Modal Footer Actions */}
-            <div className="modal-footer-sticky-clean">
+            <div className="fullscreen-footer-sticky-clean">
               {/* Footer Left: Step Counter & Required Fields Hint */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>
@@ -2156,7 +2156,7 @@ export default function ExistingBusinessGrowthForm({
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', padding: '0.55rem 0.95rem' }}
                   >
                     <RotateCcw size={14} />
-                    <span>Back to Mode</span>
+                    <span>Back to Dashboard</span>
                   </button>
                 ) : null}
 

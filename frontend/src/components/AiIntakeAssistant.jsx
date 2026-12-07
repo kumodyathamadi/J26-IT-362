@@ -65,16 +65,15 @@ const EMPTY_FORM_STATE = {
 export default function AiIntakeAssistant({
   onCompleteIntake,
   onSwitchToManual,
+  onExtractedChange = null,
+  onBack = null,
   initialStage = null,
   initialGoal = null,
   loading = false
 }) {
   // Steps: 'type_select' | 'expansion_select' | 'chat' | 'form'
   const [intakeStep, setIntakeStep] = useState(() => {
-    if (initialStage === 'Existing') {
-      return initialGoal ? 'chat' : 'expansion_select';
-    }
-    if (initialStage === 'New') {
+    if (initialStage === 'Existing' || initialStage === 'New') {
       return 'chat';
     }
     return 'type_select';
@@ -82,17 +81,42 @@ export default function AiIntakeAssistant({
 
   // Selected stage & goal
   const [selectedStage, setSelectedStage] = useState(initialStage || 'New');
-  const [selectedGoal, setSelectedGoal] = useState(initialGoal || 'Establish New Business');
+  const [selectedGoal, setSelectedGoal] = useState(() => {
+    if (initialGoal) return initialGoal;
+    return initialStage === 'Existing' ? 'Personalized Strategic Growth & Expansion' : 'Establish New Business';
+  });
   const [stageSelectedByUser, setStageSelectedByUser] = useState(Boolean(initialStage));
 
   // Chat conversation state
-  const [chatMessages, setChatMessages] = useState([]);
+  const [chatMessages, setChatMessages] = useState(() => {
+    if (!initialStage) return [];
+    let welcomeText = '';
+    if (initialStage === 'New') {
+      welcomeText = "Hello! I'm your **SME360 AI Business Intake Assistant**.\n\nTell me about the business you want to start in Sri Lanka! You can describe it in your own words:\n• What products or services you plan to offer (e.g. Grocery, Bakery, Garments, or Salon)\n• Where you want to locate it (e.g. Colombo, Kaluthara, Gampaha)\n• Your starting capital and expected monthly budget\n• Any experience, staffing, or customer expectations you have\n\n*Feel free to write in English. You can click **Continue to Form** at any time to review and edit your prefilled details.*";
+    } else {
+      welcomeText = "Welcome! Let's craft your **Personalized Business Growth Plan**.\n\nTell me about your existing business and how you would like to grow:\n• Your current business name, category, and location in Sri Lanka\n• Existing products or services you offer\n• Your growth vision (e.g. attracting new customers, improving sales & marketing, expanding reach, adding offerings, improving capacity, or opening locations)\n• Available growth capital and monthly operating budget\n• Current team size, equipment readiness, and operational hurdles\n\n*Describe in natural language, and click **Continue to Form** whenever you are ready.*";
+    }
+    return [
+      {
+        id: 'welcome-msg',
+        role: 'assistant',
+        content: welcomeText,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+    ];
+  });
   const [chatInput, setChatInput] = useState('');
   const [isProcessingChat, setIsProcessingChat] = useState(false);
   const [chatError, setChatError] = useState('');
 
   // Extracted fields & Form state
-  const [prefilledFormData, setPrefilledFormData] = useState(null);
+  const [prefilledFormData, setPrefilledFormData] = useState(() => ({
+    ...EMPTY_FORM_STATE,
+    business_stage: initialStage || 'New',
+    proposed_action: initialStage === 'Existing'
+      ? (initialGoal === 'Open New Branch' ? 'Expand / Open a New Branch' : (initialGoal === 'Introduce New Product' ? 'Introduce a New Product / Service Line' : 'Personalized Strategic Growth & Expansion'))
+      : 'Establish New Business'
+  }));
   const [aiFilledKeys, setAiFilledKeys] = useState(new Set());
   const [userEditedKeys, setUserEditedKeys] = useState(new Set());
   const [fieldProvenance, setFieldProvenance] = useState({});
@@ -150,6 +174,14 @@ export default function AiIntakeAssistant({
 
     setIntakeStep('chat');
   };
+
+  useEffect(() => {
+    if (initialStage && chatMessages.length === 0) {
+      const stage = initialStage;
+      const goal = initialGoal || (stage === 'Existing' ? 'Personalized Strategic Growth & Expansion' : 'Establish New Business');
+      startConversationalIntake(stage, goal);
+    }
+  }, [initialStage, initialGoal]);
 
   // Handler: Select Start a New Business
   const handleSelectStartup = () => {
@@ -239,6 +271,9 @@ export default function AiIntakeAssistant({
         setPrefilledFormData(updatedPrefill);
         setAiFilledKeys(newFilledKeys);
         setFieldProvenance(newProvenance);
+        if (onExtractedChange) {
+          onExtractedChange(updatedPrefill, newFilledKeys);
+        }
       }
 
       if (response.missing_required_fields) {
@@ -277,6 +312,10 @@ export default function AiIntakeAssistant({
 
   // Handler: Manual Switch (bypass chat or form)
   const handleManualSwitchWithContext = () => {
+    if (onSwitchToManual) {
+      onSwitchToManual(prefilledFormData || EMPTY_FORM_STATE, aiFilledKeys);
+      return;
+    }
     setPrefilledFormData((prev) => {
       const base = prev || EMPTY_FORM_STATE;
       return {
@@ -327,6 +366,10 @@ export default function AiIntakeAssistant({
       // Return to Chat with full context preserved
       setIntakeStep('chat');
     } else if (intakeStep === 'chat') {
+      if (initialStage && onBack) {
+        onBack();
+        return;
+      }
       if (selectedStage === 'Existing') {
         setIntakeStep('expansion_select');
       } else {
@@ -334,10 +377,14 @@ export default function AiIntakeAssistant({
         setStageSelectedByUser(false);
       }
     } else if (intakeStep === 'expansion_select') {
+      if (initialStage && onBack) {
+        onBack();
+        return;
+      }
       setIntakeStep('type_select');
       setStageSelectedByUser(false);
     }
-  }, [intakeStep, selectedStage]);
+  }, [intakeStep, selectedStage, initialStage, onBack]);
 
   // Quick suggestion prompts for user inspiration
   const getSuggestionPrompts = () => {
@@ -821,7 +868,7 @@ export default function AiIntakeAssistant({
 
                 <button
                   type="button"
-                  onClick={handleContinueToForm}
+                  onClick={onSwitchToManual ? () => onSwitchToManual(prefilledFormData || EMPTY_FORM_STATE, aiFilledKeys) : handleContinueToForm}
                   className="btn btn-primary"
                   style={{
                     fontSize: '0.82rem',
@@ -1006,7 +1053,7 @@ export default function AiIntakeAssistant({
                   <div className={`live-fact-item ${prefilledFormData?.district ? 'extracted' : 'missing'}`}>
                     <span className="live-fact-label">District</span>
                     <span className="live-fact-value">
-                      {prefilledFormData?.district ? `${prefilledFormData.district} (${prefilledFormData.province || 'Western'})` : 'Not specified'}
+                      {prefilledFormData?.district ? `${prefilledFormData?.district} (${prefilledFormData?.province || 'Western'})` : 'Not specified'}
                     </span>
                   </div>
 
@@ -1014,7 +1061,7 @@ export default function AiIntakeAssistant({
                   <div className={`live-fact-item ${prefilledFormData?.available_capital_lkr ? 'extracted' : 'missing'}`}>
                     <span className="live-fact-label">Available Capital</span>
                     <span className="live-fact-value">
-                      {prefilledFormData?.available_capital_lkr ? `LKR ${Number(prefilledFormData.available_capital_lkr).toLocaleString()}` : 'Not specified'}
+                      {prefilledFormData?.available_capital_lkr ? `LKR ${Number(prefilledFormData?.available_capital_lkr || 0).toLocaleString()}` : 'Not specified'}
                     </span>
                   </div>
 
@@ -1022,7 +1069,7 @@ export default function AiIntakeAssistant({
                   <div className={`live-fact-item ${prefilledFormData?.monthly_budget_lkr ? 'extracted' : 'missing'}`}>
                     <span className="live-fact-label">Monthly Budget</span>
                     <span className="live-fact-value">
-                      {prefilledFormData?.monthly_budget_lkr ? `LKR ${Number(prefilledFormData.monthly_budget_lkr).toLocaleString()}` : 'Not specified'}
+                      {prefilledFormData?.monthly_budget_lkr ? `LKR ${Number(prefilledFormData?.monthly_budget_lkr || 0).toLocaleString()}` : 'Not specified'}
                     </span>
                   </div>
 
@@ -1030,7 +1077,7 @@ export default function AiIntakeAssistant({
                   <div className={`live-fact-item ${prefilledFormData?.expected_customers_per_day ? 'extracted' : 'missing'}`}>
                     <span className="live-fact-label">Expected Customers</span>
                     <span className="live-fact-value">
-                      {prefilledFormData?.expected_customers_per_day ? `${prefilledFormData.expected_customers_per_day} / day` : 'Not specified'}
+                      {prefilledFormData?.expected_customers_per_day ? `${prefilledFormData?.expected_customers_per_day} / day` : 'Not specified'}
                     </span>
                   </div>
 
@@ -1038,165 +1085,165 @@ export default function AiIntakeAssistant({
                   <div className={`live-fact-item ${prefilledFormData?.expected_price_lkr ? 'extracted' : 'missing'}`}>
                     <span className="live-fact-label">Average Spend</span>
                     <span className="live-fact-value">
-                      {prefilledFormData?.expected_price_lkr ? `LKR ${Number(prefilledFormData.expected_price_lkr).toLocaleString()}` : 'Not specified'}
+                      {prefilledFormData?.expected_price_lkr ? `LKR ${Number(prefilledFormData?.expected_price_lkr || 0).toLocaleString()}` : 'Not specified'}
                     </span>
                   </div>
 
                   {/* Experience */}
-                  <div className={`live-fact-item ${prefilledFormData?.entrepreneur_experience_years !== '' && prefilledFormData?.entrepreneur_experience_years !== null ? 'extracted' : 'missing'}`}>
-                    <span className="live-fact-label">Experience</span>
-                    <span className="live-fact-value">
-                      {prefilledFormData?.entrepreneur_experience_years !== '' && prefilledFormData?.entrepreneur_experience_years !== null
-                        ? `${prefilledFormData.entrepreneur_experience_years} years`
-                        : 'Not specified'}
-                    </span>
+                    <div className={`live-fact-item ${prefilledFormData?.entrepreneur_experience_years !== '' && prefilledFormData?.entrepreneur_experience_years !== null && prefilledFormData?.entrepreneur_experience_years !== undefined ? 'extracted' : 'missing'}`}>
+                      <span className="live-fact-label">Experience</span>
+                      <span className="live-fact-value">
+                      {prefilledFormData?.entrepreneur_experience_years !== '' && prefilledFormData?.entrepreneur_experience_years !== null && prefilledFormData?.entrepreneur_experience_years !== undefined
+                          ? `${prefilledFormData?.entrepreneur_experience_years} years`
+                          : 'Not specified'}
+                      </span>
+                    </div>
+
+                    {/* Staff Count */}
+                    <div className={`live-fact-item ${prefilledFormData?.available_staff_count !== '' && prefilledFormData?.available_staff_count !== null && prefilledFormData?.available_staff_count !== undefined ? 'extracted' : 'missing'}`}>
+                      <span className="live-fact-label">Staff Count</span>
+                      <span className="live-fact-value">
+                        {prefilledFormData?.available_staff_count !== '' && prefilledFormData?.available_staff_count !== null && prefilledFormData?.available_staff_count !== undefined
+                            ? (Number(prefilledFormData?.available_staff_count) === 0 ? '0 (No staff / Solo)' : `${prefilledFormData?.available_staff_count} members`)
+                            : 'Not specified'}
+                      </span>
+                    </div>
+
+                    {/* Competition Level */}
+                    <div className={`live-fact-item ${prefilledFormData?.competition_level ? 'extracted' : 'missing'}`}>
+                      <span className="live-fact-label">Competition</span>
+                      <span className="live-fact-value">
+                        {prefilledFormData?.competition_level || 'Not specified'}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Staff Count */}
-                  <div className={`live-fact-item ${prefilledFormData?.available_staff_count !== '' && prefilledFormData?.available_staff_count !== null && prefilledFormData?.available_staff_count !== undefined ? 'extracted' : 'missing'}`}>
-                    <span className="live-fact-label">Staff Count</span>
-                    <span className="live-fact-value">
-                      {prefilledFormData?.available_staff_count !== '' && prefilledFormData?.available_staff_count !== null && prefilledFormData?.available_staff_count !== undefined
-                        ? (Number(prefilledFormData.available_staff_count) === 0 ? '0 (No staff / Solo)' : `${prefilledFormData.available_staff_count} members`)
-                        : 'Not specified'}
-                    </span>
-                  </div>
-
-                  {/* Competition Level */}
-                  <div className={`live-fact-item ${prefilledFormData?.competition_level ? 'extracted' : 'missing'}`}>
-                    <span className="live-fact-label">Competition</span>
-                    <span className="live-fact-value">
-                      {prefilledFormData?.competition_level || 'Not specified'}
-                    </span>
-                  </div>
+                  {/* Primary CTA Button */}
+                  <button
+                    type="button"
+                    onClick={onSwitchToManual ? () => onSwitchToManual(prefilledFormData || EMPTY_FORM_STATE, aiFilledKeys) : handleContinueToForm}
+                    className="btn btn-primary"
+                    style={{
+                      width: '100%',
+                      padding: '0.8rem 1rem',
+                      fontSize: '0.88rem',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.5rem',
+                      boxShadow: '0 4px 16px rgba(56, 189, 248, 0.4)',
+                      marginTop: 'auto'
+                    }}
+                  >
+                    <span>Review Prefilled Form</span>
+                    <ArrowRight size={16} />
+                  </button>
                 </div>
 
-                {/* Primary CTA Button */}
-                <button
-                  type="button"
-                  onClick={handleContinueToForm}
-                  className="btn btn-primary"
-                  style={{
-                    width: '100%',
-                    padding: '0.8rem 1rem',
-                    fontSize: '0.88rem',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    boxShadow: '0 4px 16px rgba(56, 189, 248, 0.4)',
-                    marginTop: 'auto'
-                  }}
-                >
-                  <span>Review Prefilled Form</span>
-                  <ArrowRight size={16} />
-                </button>
               </div>
-
             </div>
-          </div>
         )}
 
-      </div>
+          </div>
 
       {/* ========================================================================= */}
-      {/* STEP 3: REVIEW & COMPLETE PREFILLED FORM                                  */}
-      {/* ========================================================================= */}
-      {intakeStep === 'form' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', animation: 'fadeIn 0.25s ease-in-out' }}>
+        {/* STEP 3: REVIEW & COMPLETE PREFILLED FORM                                  */}
+        {/* ========================================================================= */}
+        {intakeStep === 'form' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', animation: 'fadeIn 0.25s ease-in-out' }}>
 
-          {/* AI Prefill Notice Banner */}
-          {aiFilledKeys.size > 0 && (
-            <div className="ai-prefill-banner">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <Sparkles size={18} style={{ color: '#38bdf8', flexShrink: 0 }} />
-                <span>
-                  <strong>Information Extracted from Your Conversation:</strong> We've prefilled details from your chat. Fields with the <Sparkles size={11} style={{ display: 'inline', color: '#38bdf8' }} /> <strong>AI-filled</strong> tag were populated automatically. Please review, edit as needed, and complete any remaining required fields.
-                </span>
+            {/* AI Prefill Notice Banner */}
+            {aiFilledKeys.size > 0 && (
+              <div className="ai-prefill-banner">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                  <Sparkles size={18} style={{ color: '#38bdf8', flexShrink: 0 }} />
+                  <span>
+                    <strong>Information Extracted from Your Conversation:</strong> We've prefilled details from your chat. Fields with the <Sparkles size={11} style={{ display: 'inline', color: '#38bdf8' }} /> <strong>AI-filled</strong> tag were populated automatically. Please review, edit as needed, and complete any remaining required fields.
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIntakeStep('chat')}
+                  className="btn btn-secondary"
+                  style={{ fontSize: '0.74rem', padding: '0.35rem 0.75rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                  title="Return to the conversational intake chat"
+                >
+                  <Bot size={13} />
+                  <span>Back to Chat</span>
+                </button>
               </div>
+            )}
 
-              <button
-                type="button"
-                onClick={() => setIntakeStep('chat')}
-                className="btn btn-secondary"
-                style={{ fontSize: '0.74rem', padding: '0.35rem 0.75rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
-                title="Return to the conversational intake chat"
-              >
-                <Bot size={13} />
-                <span>Back to Chat</span>
-              </button>
-            </div>
-          )}
-
-          {/* Render Specialized Dual Form Dispatcher */}
-          <BusinessForm
-            selectedStage={selectedStage}
-            initialValues={prefilledFormData}
-            aiFilledKeys={aiFilledKeys}
-            onSubmit={onCompleteIntake}
-            loading={loading}
-            onBack={handleBack}
-            onClose={handleBack}
-            onFormChange={handleFormChange}
-            isStageLocked={selectedStage === 'New' && (stageSelectedByUser || prefilledFormData?.business_stage === 'New')}
-            stageBadge={
-              selectedStage === 'New' ? (
-                <span
-                  style={{
-                    background: 'rgba(56, 189, 248, 0.15)',
-                    color: '#38bdf8',
-                    border: '1px solid rgba(56, 189, 248, 0.35)',
-                    padding: '0.2rem 0.65rem',
-                    borderRadius: '16px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Rocket size={12} /> New Startup
-                </span>
-              ) : selectedGoal === 'Open New Branch' ? (
-                <span
-                  style={{
-                    background: 'rgba(129, 140, 248, 0.15)',
-                    color: '#818cf8',
-                    border: '1px solid rgba(129, 140, 248, 0.35)',
-                    padding: '0.2rem 0.65rem',
-                    borderRadius: '16px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Building2 size={12} /> Branch Expansion
-                </span>
-              ) : (
-                <span
-                  style={{
-                    background: 'rgba(245, 158, 11, 0.15)',
-                    color: '#fbbf24',
-                    border: '1px solid rgba(245, 158, 11, 0.35)',
-                    padding: '0.2rem 0.65rem',
-                    borderRadius: '16px',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Layers size={12} /> New Product Line
-                </span>
-              )
-            }
-          />
-        </div>
-      )}
-    </>
-  );
+            {/* Render Specialized Dual Form Dispatcher */}
+            <BusinessForm
+              selectedStage={selectedStage}
+              initialValues={prefilledFormData}
+              aiFilledKeys={aiFilledKeys}
+              onSubmit={onCompleteIntake}
+              loading={loading}
+              onBack={handleBack}
+              onClose={handleBack}
+              onFormChange={handleFormChange}
+              isStageLocked={selectedStage === 'New' && (stageSelectedByUser || prefilledFormData?.business_stage === 'New')}
+              stageBadge={
+                selectedStage === 'New' ? (
+                  <span
+                    style={{
+                      background: 'rgba(56, 189, 248, 0.15)',
+                      color: '#38bdf8',
+                      border: '1px solid rgba(56, 189, 248, 0.35)',
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '16px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem'
+                    }}
+                  >
+                    <Rocket size={12} /> New Startup
+                  </span>
+                ) : selectedGoal === 'Open New Branch' ? (
+                  <span
+                    style={{
+                      background: 'rgba(129, 140, 248, 0.15)',
+                      color: '#818cf8',
+                      border: '1px solid rgba(129, 140, 248, 0.35)',
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '16px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem'
+                    }}
+                  >
+                    <Building2 size={12} /> Branch Expansion
+                  </span>
+                ) : (
+                  <span
+                    style={{
+                      background: 'rgba(245, 158, 11, 0.15)',
+                      color: '#fbbf24',
+                      border: '1px solid rgba(245, 158, 11, 0.35)',
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '16px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem'
+                    }}
+                  >
+                    <Layers size={12} /> New Product Line
+                  </span>
+                )
+              }
+            />
+          </div>
+        )}
+      </>
+      );
 }

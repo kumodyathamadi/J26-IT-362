@@ -14,6 +14,12 @@ export default function Breadcrumbs({ activeProfile }) {
 
   if (path.startsWith('/dashboard')) {
     crumbs.push({ label: 'Dashboard', to: '/dashboard' });
+  } else if (path.startsWith('/plan/startup')) {
+    crumbs.push({ label: 'Dashboard', to: '/dashboard' });
+    crumbs.push({ label: 'New Startup Business Plan', to: '/plan/startup' });
+  } else if (path.startsWith('/plan/growth')) {
+    crumbs.push({ label: 'Dashboard', to: '/dashboard' });
+    crumbs.push({ label: 'Existing Business Growth Plan', to: '/plan/growth' });
   } else if (path.startsWith('/businesses')) {
     const parts = path.split('/').filter(Boolean); // ['businesses', ':id', 'feasibility'?]
     if (parts.length >= 2) {

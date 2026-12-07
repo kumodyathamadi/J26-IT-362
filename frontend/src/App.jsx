@@ -15,6 +15,8 @@ import AnalysisPage from './components/workspace/AnalysisPage';
 import StrategiesPage from './components/workspace/StrategiesPage';
 import NotFoundPage from './components/NotFoundPage';
 import { ToastProvider } from './components/common/Toast';
+import StartupPlanPage from './pages/StartupPlanPage';
+import GrowthPlanPage from './pages/GrowthPlanPage';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 function AppLayout({ activeProfile }) {
@@ -38,7 +40,7 @@ export default function App() {
   const [activeProfile, setActiveProfile] = useState(null);
 
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ThemeProvider>
         <LanguageProvider>
           <ToastProvider>
@@ -58,6 +60,26 @@ export default function App() {
                     />
                   } 
                 />
+
+                  {/* Dedicated Full-Screen Business Plan Intake Routes */}
+                  <Route 
+                    path="/plan/startup" 
+                    element={
+                      <StartupPlanPage 
+                        onAnalysisComplete={(p) => setActiveProfile(p)} 
+                      />
+                    } 
+                  />
+                  <Route 
+                    path="/plan/growth" 
+                    element={
+                      <GrowthPlanPage 
+                        onAnalysisComplete={(p) => setActiveProfile(p)} 
+                      />
+                    } 
+                  />
+                  <Route path="/intake/startup" element={<Navigate to="/plan/startup" replace />} />
+                  <Route path="/intake/growth" element={<Navigate to="/plan/growth" replace />} />
 
                   {/* Redirect removed routes directly to /dashboard */}
                   <Route path="/businesses" element={<Navigate to="/dashboard" replace />} />

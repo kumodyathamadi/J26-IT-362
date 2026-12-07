@@ -8,9 +8,9 @@
   flex-direction: column;
   gap: 1.75rem;
   width: 100%;
-  max-width: 1152px;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0;
   animation: bpFadeIn 0.3s ease-out;
 }
 
@@ -209,7 +209,7 @@
    -------------------------------------------------------------------------- */
 .bp-layout {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
   gap: 1.75rem;
   align-items: start;
   width: 100%;

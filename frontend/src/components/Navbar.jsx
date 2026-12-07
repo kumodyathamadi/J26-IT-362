@@ -81,7 +81,8 @@ export default function Navbar({ currentProfile }) {
 
   return (
     <header className="navbar">
-      <Link to="/dashboard" className="brand-section" style={{ textDecoration: 'none' }}>
+      <div className="navbar-inner">
+        <Link to="/dashboard" className="brand-section" style={{ textDecoration: 'none' }}>
         <Logo variant="header" height={40} />
         <div className="brand-title-group">
           <h1>
@@ -339,6 +340,7 @@ export default function Navbar({ currentProfile }) {
           )}
         </div>
       </div>
-    </header>
-  );
+    </div>
+  </header>
+);
 }
